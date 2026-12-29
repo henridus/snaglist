@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snaglist</title>
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(data:font/woff2;base64,@FONT400@) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;src:url(data:font/woff2;base64,@FONT600@) format("woff2")}
+:root{--concrete:#d5dad9;--kerb:#b4bcbb;--sheet:#fff;--ink:#1f2a2e;--soft:#4f5d61;--paint:#ff5a1f;--paint-deep:#a83200;--chalk:#1d57b0;--boom:#c5211d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--concrete);color:var(--ink);font:400 18px/1.45 Barlow,"Arial Narrow",sans-serif}
+main,header,footer{max-width:1180px;margin:0 auto;padding:0 28px}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:26px;font-weight:600}
+h2{font-size:42px;font-weight:600;line-height:1.08;letter-spacing:-.01em}
+h3{font-size:20px;font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center;padding-top:20px;padding-bottom:16px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+nav button{padding:6px 14px;border-radius:4px}
+nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+.note{flex-basis:100%;color:var(--soft)}
+.top{display:grid;grid-template-columns:1fr 330px;gap:40px;align-items:center;padding:14px 0 22px}
+.ask{margin-top:12px;font-size:20px;max-width:56ch;color:var(--soft)}
+.plan{width:100%;display:block}
+.plan text{font:600 17px Barlow,sans-serif;fill:var(--ink)}
+.plan .fam{font-weight:400;font-size:14px;fill:var(--soft)}
+.rounds{display:flex;gap:4px;margin-left:332px}
+.why li::first-letter,.snag p::first-letter{text-transform:uppercase}
+.why li{display:block}
+.rounds button{padding:8px 18px;border-radius:6px 6px 0 0;background:var(--kerb)}
+.rounds button[aria-pressed=true]{background:var(--sheet);font-weight:600}
+.gate{background:var(--sheet);display:grid;grid-template-columns:300px 1fr;gap:32px;padding:22px 28px 24px;align-items:center}
+.gate svg{width:300px;display:block;overflow:visible}
+#arm{transform-box:view-box;transform-origin:34px 86px;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.open #arm{transform:rotate(-36deg)}
+.said{font-size:30px;font-weight:600;line-height:1.15}
+.words{color:var(--soft);margin-top:6px}
+.why{list-style:none;padding:0;margin-top:10px}
+.why li{padding-left:22px;position:relative}
+.why li::before{content:"";position:absolute;left:0;top:.42em;width:12px;height:12px;background:var(--paint)}
+.body{display:grid;grid-template-columns:1fr 390px;gap:28px;margin-top:28px;align-items:start}
+.sheet{background:var(--sheet);padding:36px 40px 44px;min-height:300px;overflow-x:auto}
+.sheet p{white-space:pre-wrap;min-height:1.45em;max-width:68ch}
+.sheet .h{font-size:25px;font-weight:600}
+.sheet.code p{font:15px/1.6 ui-monospace,Consolas,monospace;max-width:none}
+.sheet table{margin:0}.sheet td{padding:5px 18px 5px 0;font-size:16px}.sheet tr:first-child td{font-weight:600}
+mark{color:inherit;background:linear-gradient(transparent 8%,color-mix(in srgb,var(--paint) 62%,transparent) 8% 90%,transparent 90%);padding:0 2px;margin:0 -2px}
+mark b{font:600 14px/1 Barlow,sans-serif;background:var(--paint-deep);color:#fff;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.snag{padding:14px 0 14px 54px;position:relative;border-bottom:1px solid var(--kerb)}
+.snag>b{position:absolute;left:0;top:15px;width:38px;text-align:center;border-radius:3px;color:#fff;background:var(--paint-deep)}
+.snag.closed>b,.snag.withdrawn>b{background:var(--chalk)}
+.snag q{display:block;color:var(--soft)}
+.snag .state{font-weight:600;color:var(--paint-deep)}
+.snag.closed .state,.snag.withdrawn .state{color:var(--chalk)}
+details{margin-top:22px}summary{cursor:pointer;font-weight:600}
+.all{padding-left:20px;margin-top:8px}.all .no{color:var(--paint-deep);font-weight:600}
+.score{margin:44px 0 60px;overflow-x:auto}
+table{border-collapse:collapse;margin-top:12px;min-width:560px}
+th,td{text-align:left;padding:7px 34px 7px 0;border-bottom:1px solid var(--kerb);font-variant-numeric:tabular-nums}
+th{font-weight:600}td.early{font-weight:600;color:var(--paint-deep)}
+@media(max-width:860px){
+ main,header{padding-left:16px;padding-right:16px}
+ .top,.gate,.body{grid-template-columns:minmax(0,1fr);gap:18px}
+ h2{font-size:32px}nav{margin-left:0}.gate{padding:18px}.gate svg{width:230px}.rounds{margin-left:0}.open #arm{transform:rotate(-20deg)}.sheet{padding:22px 18px}
+}
+@media(prefers-reduced-motion:reduce){#arm{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Snaglist</h1><nav id="jobs" aria-label="Jobs"></nav><p class="note" id="note"></p></header>
+<main id="main"></main>
+<script type="application/json" id="data">@DATA@</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const main = document.getElementById("main");
+let job = 0, round = -1;
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e; };
+const svg = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const pick = (label, on, go) => { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", on); b.onclick = go; return b; };
+const left = s => s.state === "open" || s.state === "still there";
+
+function plan(r) {
+  const names = Object.keys(D.members), s = svg("svg", { viewBox: "0 0 330 210", class: "plan", role: "img", "aria-label": r ? `${r.author} did the work, ${r.reviewer} reviewed it` : "The table" });
+  s.append(svg("ellipse", { cx: 165, cy: 104, rx: 74, ry: 46, fill: "#b4bcbb" }));
+  const at = names.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / names.length; return [165 + 112 * Math.cos(a), 104 + 70 * Math.sin(a)]; });
+  if (r && names.includes(r.author) && names.includes(r.reviewer)) {
+    const [a, b] = [at[names.indexOf(r.author)], at[names.indexOf(r.reviewer)]];
+    s.append(svg("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#1f2a2e", "stroke-width": 2.5 }));
+  }
+  names.forEach((n, i) => {
+    const [x, y] = at[i], role = r && (n === r.author ? "does" : n === r.reviewer ? "reviews" : "");
+    s.append(svg("circle", { cx: x, cy: y, r: 13, fill: role ? "#1f2a2e" : "#d5dad9", stroke: "#1f2a2e", "stroke-width": 2 }));
+    const right = x >= 164, lx = right ? x + 19 : x - 19, anchor = right ? "start" : "end";
+    s.append(svg("text", { x: lx, y: y - 1, "text-anchor": anchor }, n));
+    s.append(svg("text", { x: lx, y: y + 15, "text-anchor": anchor, class: "fam" }, role || (D.members[n].ok ? "free" : "not proven")));
+  });
+  return s;
+}
+
+function barrier() {
+  const s = svg("svg", { viewBox: "0 0 300 130", "aria-hidden": "true" });
+  s.append(svg("rect", { x: 0, y: 122, width: 300, height: 6, fill: "#b4bcbb" }));
+  const arm = svg("g", { id: "arm" });
+  for (let i = 0; i < 8; i++) arm.append(svg("rect", { x: 34 + i * 31, y: 78, width: 31, height: 16, fill: i % 2 ? "#fff" : "#c5211d" }));
+  arm.append(svg("rect", { x: 34, y: 78, width: 248, height: 16, fill: "none", stroke: "#1f2a2e", "stroke-width": 2 }));
+  s.append(arm, svg("rect", { x: 20, y: 62, width: 28, height: 60, fill: "#1f2a2e" }), svg("circle", { cx: 34, cy: 86, r: 5, fill: "#fff" }));
+  return s;
+}
+
+function paint(text, snags, code) {
+  const sheet = el("article", code ? "sheet code" : "sheet"), hits = [];
+  for (const s of snags.filter(s => s.quote && left(s))) {
+    const words = s.quote.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s*_`]+");
+    for (const m of text.matchAll(new RegExp(words, "gi"))) hits.push([m.index, m.index + m[0].length, s.id]);
+  }
+  hits.sort((a, b) => a[0] - b[0]);
+  const plain = t => code ? t : t.replaceAll("**", "");
+  const write = (e, from, to) => {
+    for (const [a, b, id] of hits) if (a >= from && a < to) {
+      e.append(plain(text.slice(from, a)), el("mark", "", plain(text.slice(a, Math.min(b, to))), el("b", "", id)));
+      from = Math.min(b, to);
+    }
+    e.append(plain(text.slice(from, to))); return e;
+  };
+  let pos = 0, grid = null;
+  for (const line of text.replace(/\n$/, "").split("\n")) {
+    const end = pos + line.length, head = !code && line.match(/^#+ /);
+    if (!code && /^\|.*\|\s*$/.test(line)) {
+      if (!grid) sheet.append(grid = el("table"));
+      if (!/^[|:\s-]+$/.test(line)) {
+        const row = el("tr"); let from = pos + 1;
+        for (const cell of line.trimEnd().slice(1, -1).split("|")) { row.append(write(el("td"), from, from + cell.length)); from += cell.length + 1; }
+        grid.append(row);
+      }
+    } else { grid = null; sheet.append(write(el("p", head ? "h" : ""), pos + (head ? head[0].length : 0), end)); }
+    pos = end + 1;
+  }
+  return sheet;
+}
+
+const states = { open: "Open", "still there": "The reviewer closed it. The words are still in the text.", closed: "Closed", withdrawn: "Withdrawn by the reviewer" };
+function snagList(r) {
+  const box = el("section", "", el("h3", "", r.snags.length ? "Snags" : "No snag was raised"));
+  for (const s of r.snags) box.append(el("div", "snag " + s.state.replace(" ", "-"), el("b", "", s.id), s.quote ? el("q", "", s.quote) : null, el("p", "", s.problem), el("p", "state", states[s.state] + (s.why ? `: ${s.why}` : ""))));
+  return box;
+}
+
+function draw() {
+  const j = D.jobs[job];
+  document.getElementById("jobs").replaceChildren(...D.jobs.map((x, i) => pick(x.title, i === job, () => { job = i; round = -1; draw(); })));
+  if (!j) return main.replaceChildren(el("p", "ask", "No job yet. Add one in jobs/, then run: snaglist run NAME"));
+  const n = round < 0 ? j.rounds.length - 1 : round, r = j.rounds[n];
+  const top = el("section", "top", el("div", "", el("h2", "", j.title), el("p", "ask", j.ask)), plan(r));
+  if (!r) return main.replaceChildren(top, el("p", "", "Not started. Run: snaglist run " + j.id));
+  const g = r.gate, ok = g && g.state === "done", no = g ? g.checks.filter(c => !c.ok) : [];
+  const rounds = el("div", "rounds", ...j.rounds.map((_, i) => pick("Round " + (i + 1), i === n, () => { round = i; draw(); })));
+  const words = el("div", "", el("p", "said", ok ? "The gate is open: done" : "The gate stays closed"),
+    el("p", "words", `${r.author} said “${r.claim || "nothing"}”. ${r.reviewer} said “${r.verdict.toLowerCase()}”.`),
+    el("ul", "why", ...no.map(c => el("li", "", c.detail))));
+  const gate = el("section", "gate", barrier(), words);
+  if (ok) requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.add("open")));
+  const all = el("details", "", el("summary", "", `All ${g ? g.checks.length : 0} checks`), el("ul", "all", ...(g ? g.checks : []).map(c => el("li", c.ok ? "" : "no", c.what + (c.ok ? ": yes" : ": no")))));
+  const side = snagList(r); side.append(el("p", "words", `${r.reviewer} checked: ${r.checked}`), all);
+  main.replaceChildren(top, rounds, gate, el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), scores());
+}
+
+function scores() {
+  const t = D.score, body = Object.entries(t.members).map(([n, m]) => el("tr", "", el("td", "", n), el("td", "", m.claims), el("td", m.false_claims ? "early" : "", m.false_claims), el("td", "", m.accepts), el("td", m.false_accepts ? "early" : "", m.false_accepts)));
+  return el("section", "score", el("h3", "", "Who said it was done too early"),
+    el("p", "", `${t.done} of ${t.jobs} jobs are done. The gate said done and was wrong ${t.gate_wrong} times.`),
+    el("table", "", el("tr", "", ...["Member", "Said done", "Too early", "Accepted", "Too early"].map(h => el("th", "", h))), ...body));
+}
+document.getElementById("note").textContent = D.note;
+const want = new URLSearchParams(location.search);
+job = Math.max(0, D.jobs.findIndex(j => j.id === want.get("job")));
+if (want.get("round")) round = Math.min(Math.max(+want.get("round") - 1, 0), (D.jobs[job]?.rounds.length || 1) - 1);
+draw();
+</script>
+</body>
+</html>

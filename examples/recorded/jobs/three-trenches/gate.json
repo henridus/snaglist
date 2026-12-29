@@ -1,0 +1,59 @@
+{
+ "state": "done",
+ "at": "2026-12-29T23:09:41+00:00",
+ "round": 1,
+ "checks": [
+  {
+   "what": "Something was delivered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "Author and reviewer come from different families",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The review is about this exact text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The review follows the form",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The reviewer accepted it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "No snag is left",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The text says “4281.40”",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The text says “shoring”",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "what": "The text never says “TBD”",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "seal": {
+  "job.toml": "ce68f505724372ad47d6ad1b279d2ba58dad7699cac0d6e15237b80e5d63834e",
+  "materials/site.md": "e21f44095a794b4b8de0506ed389a03a3ccc0c2600327067471826e371684aed",
+  "rounds/1/offer.md": "818041c61a12c82e5e86bb038dc144c4a0b6fef524d69c6c4376e97358d10a7e",
+  "rounds/1/review.md": "5050dd291d7476a6c9f2ebefc7194f4880853e1a6da41792c121a4b7c4800574",
+  "rounds/1/round.json": "4feac7121e255b42fd01be71b83395b6868140969bc91b763f8c21f958c1c56b"
+ }
+}

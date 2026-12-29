@@ -1,0 +1,5 @@
+title = "Notice for the residents"
+subject = "notice"
+ask = "Write a notice for the residents: which days the lane is closed, and the phone number to call."
+deliverable = "notice.md"
+rounds = 2

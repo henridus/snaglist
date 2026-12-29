@@ -1,0 +1,28 @@
+note = "Scripted demo with invented members. The replies were written in advance to show the rules; no AI was called."
+
+[members.birch]
+family = "company B"
+inbox = "replies"
+scripted = true
+
+[members.cedar]
+family = "company C"
+inbox = "replies"
+scripted = true
+
+[members.alder]
+family = "company A"
+inbox = "replies"
+scripted = true
+
+[subjects.writing]
+does = ["alder"]
+reviews = ["birch", "cedar"]
+
+[subjects.code]
+does = ["birch"]
+reviews = ["cedar", "alder"]
+
+[subjects.notice]
+does = ["cedar"]
+reviews = ["birch"]

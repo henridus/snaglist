@@ -1,0 +1,14 @@
+title = "Offer letter for a trench"
+subject = "writing"
+ask = "Write the short offer letter for the trench in Example Lane: volumes, truckloads, delivery times and the rules we follow."
+deliverable = "letter.md"
+rounds = 3
+
+[[check]]
+contains = "38.4 m³"
+
+[[check]]
+contains = "48 m³"
+
+[[check]]
+lacks = "TBD"

@@ -1,0 +1,14 @@
+title = "Offer for three trenches"
+subject = "writing"
+ask = "Write the offer for the three trenches at Sample Yard, following the Town Site Rules 2019. One table for the volumes, one for the costs, then the total with VAT, then what the client must know before we start. Write amounts like 1234.50, without a thousands separator. 200 words at most outside the tables."
+deliverable = "offer.md"
+rounds = 3
+
+[[check]]
+contains = "4281.40"
+
+[[check]]
+contains = "shoring"
+
+[[check]]
+lacks = "TBD"

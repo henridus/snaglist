@@ -1,0 +1,15 @@
+note = "A real run on an invented site, 30 December 2026. ChatGPT did the work and Grok reviewed it, each in its own chat. Another agent, Hermes, carried the messages; the replies are unedited."
+
+[members.chatgpt]
+family = "openai"
+model = "gpt-6-luna, through Codex"
+inbox = "inbox"
+
+[members.grok]
+family = "xai"
+model = "grok-4.7, through Cursor"
+inbox = "inbox"
+
+[subjects.writing]
+does = ["chatgpt"]
+reviews = ["grok"]

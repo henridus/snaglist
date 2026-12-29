@@ -1,0 +1,16 @@
+title = "Opening hours notice"
+subject = "writing"
+ask = "Write a short notice for the workshop door with next week's opening hours."
+deliverable = "notice.md"
+rounds = 3
+
+# Written by you, before the work starts. The author never sees them.
+[[check]]
+contains = "Thursday"
+
+[[check]]
+lacks = "TBD"
+
+# A command runs only with --allow-run. Put its files in checks/ next to this file.
+# [[check]]
+# run = ["python3", "check.py"]

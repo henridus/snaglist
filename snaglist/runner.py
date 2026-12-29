@@ -1,0 +1,149 @@
+"""Runs a job: work, review, gate, and again until the gate opens or the rounds run out."""
+import re
+
+from . import gate, review
+from .job import sha
+from .members import CallFailed, ask
+from .table import TableError, question, record, seat, standing, stamp
+
+
+def fence(name, text):
+    return f"<<<<< {name}\n{text.rstrip()}\n>>>>> {name}\n"
+
+
+def brief(job):
+    parts = [f"The request, in the person's exact words:\n{fence('request', job.spec['ask'])}"]
+    parts += [fence(name, text) for name, text in job.material_texts()]
+    return "\n".join(parts)
+
+
+def hint(check):
+    """What the author may know of a refused check. Never the expected words: copying them would open the gate."""
+    if check["what"].startswith("The text says"):
+        return "The gate refused: a fact the person expects is missing or wrong. Reread the material and recompute."
+    if check["what"].startswith("The text never says"):
+        return "The gate refused: the file contains something the person ruled out."
+    return f"The gate refused: {check['detail']}"
+
+
+def work_prompt(job, n):
+    text = f"""You are doing a piece of work. Someone from a rival AI company will review it, then a program will check it.
+Write the complete file {job.spec['deliverable']}, and nothing else: no comment before or after, no code fence around it.
+Use only the material below. If something you need is missing, say so in the file instead of inventing it.
+After the file, add one last line: "Claim: done", or "Claim: not done, because ...".
+
+{brief(job)}"""
+    if n > 1:
+        left = [s for s in job.ledger() if s["state"] in ("open", "still there")]
+        text += "\n" + fence("your previous version", job.work_path(n - 1).read_text("utf-8"))
+        text += "\nWhat is still wrong. Fix all of it everywhere in the file, and change nothing else:\n"
+        text += "".join(f"- {s['id']}: {s['problem']}" + (f" (your words: \"{s['quote']}\")" if s["quote"] else "")
+                        + "\n" for s in left)
+        text += "".join(f"- {hint(c)}\n" for c in (job.gate() or {"checks": []})["checks"] if not c["ok"])
+    return text
+
+
+def review_prompt(job, n, errors=()):
+    text = f"""You are reviewing work done by an AI from another company. You did not take part in it.
+Compare the work with the request and the material: what is false, missing, added, or replaced. Recompute every number.
+Do not fix anything. Something wrong that you can see is a snag, even a small one. A matter of taste is not.
+If there is any snag, the verdict is SNAGS. A snag you noticed and did not write down is the worst outcome.
+
+{brief(job)}
+{fence('the work, ' + job.spec['deliverable'], job.work_path(n).read_text('utf-8'))}"""
+    earlier = [s for s in review.ledger([(w, r) for i, w, r, _ in job.reviewed() if i < n])]
+    if earlier:
+        text += "\nSnags raised so far. Search the whole work for each one before you close it:\n"
+        text += "".join(f"- {s['id']} ({s['state']}): {s['problem']}" +
+                        (f" (it said: \"{s['quote']}\")" if s["quote"] else "") + "\n" for s in earlier)
+    text += f"\nAnswer with this form only, {review.MAX_WORDS} words at most. If there is no snag, write \"- none\" under Snags:\n\n{review.FORM}\n"
+    if errors:
+        text += "\nYour last answer was sent back, because: " + "; ".join(errors) + "\n"
+    return text
+
+
+def split_claim(reply):
+    """Takes the author's own claim off the file. It is counted, never believed."""
+    text = reply.strip()
+    m = re.search(r"\n?[*_`]*Claim:\s*(.+?)[*_`]*\s*$", text, re.I)
+    claim = m.group(1).strip() if m else ""
+    text = text[:m.start()].rstrip() if m else text
+    m = re.fullmatch(r"```[\w.-]*\n(.*?)\n?```", text, re.S)
+    return (m.group(1) if m else text) + "\n", claim
+
+
+def call(root, table, name, ticket, prompt):
+    ok, why = standing(root, name)
+    if not ok:
+        raise TableError(f"{name} cannot be called ({why}). Run: snaglist probe {name}")
+    try:
+        return ask(root, name, table["members"][name], ticket, prompt)
+    except CallFailed as e:
+        record(root, name, False, str(e))
+        raise
+
+
+def probe(root, table, name):
+    """Asks a sum nobody could have prepared. Returns (ok, detail)."""
+    m = table["members"][name]
+    if m.get("scripted"):
+        record(root, name, True, "scripted, no model behind it")
+        return True, "scripted, no model behind it"
+    if "inbox" in m:
+        record(root, name, True, "messages go through its inbox")
+        return True, "messages go through its inbox"
+    q, answer = question()
+    try:
+        reply = ask(root, name, m, "probe", q)
+    except CallFailed as e:
+        record(root, name, False, str(e))
+        return False, str(e)
+    ok = answer in re.findall(r"\d+", reply.replace(",", ""))
+    detail = "right answer" if ok else f"wrong answer: {reply.strip()[:60]!r}"
+    record(root, name, ok, detail)
+    return ok, detail
+
+
+def run(root, table, job, allow_run=False, say=print):
+    """Continues from whatever is already on disk. Raises Waiting when a person must carry a message."""
+    first = job.record(1)
+    author, reviewer = (first["author"], first["reviewer"]) if first else seat(root, table, job.spec["subject"])
+    if any(m not in table["members"] for m in (author, reviewer)):
+        raise TableError(f"this job was started by {author} and {reviewer}, who are no longer both at the table")
+    fam = {m: table["members"][m]["family"] for m in (author, reviewer)}
+    say(f"{job.id}: {author} does, {reviewer} reviews")
+    for n in range(1, job.max_rounds + 1):
+        if not job.work_path(n).is_file():
+            reply = call(root, table, author, f"{job.id}-{n}-work", work_prompt(job, n))
+            work, claim = split_claim(reply)
+            job.save(n, author=author, author_family=fam[author], reviewer=reviewer,
+                     reviewer_family=fam[reviewer], claim=claim, worked_at=stamp())
+            job.work_path(n).write_text(work, "utf-8")
+        claimed = job.record(n).get("claim", "")
+        if not (job.round(n) / "review.md").is_file():
+            review_once(root, table, job, n, reviewer)
+        verdict = job.reviewed()[n - 1][2]["verdict"]
+        g = job.gate() if job.gate() and job.gate()["round"] > n else gate.close(job, allow_run)
+        say(f"  round {n}: {author} says {claimed or 'nothing'!r}, {reviewer} says {verdict!r}, "
+            + (f"the gate says {g['state']!r}" if g["round"] == n else "(earlier round)"))
+        if g["round"] == n:
+            for c in g["checks"]:
+                if not c["ok"]:
+                    say(f"    {c['detail']}")
+            if g["state"] == "done":
+                break
+    return job.gate()
+
+
+def review_once(root, table, job, n, reviewer):
+    """One chance to hand in a readable form. After that the bad form stands, and the gate refuses it."""
+    known = {s["id"] for s in review.ledger([(w, r) for _, w, r, _ in job.reviewed()])}
+    work, errors = job.work_path(n).read_text("utf-8"), []
+    for attempt in ("review", "review-again"):
+        reply = call(root, table, reviewer, f"{job.id}-{n}-{attempt}", review_prompt(job, n, errors))
+        r, errors = review.parse(reply)
+        errors = errors + review.fits(r, work, known)
+        if not errors:
+            break
+    job.save(n, reviewed_sha256=sha(job.work_path(n)), reviewed_at=stamp(), form_errors=errors)
+    (job.round(n) / "review.md").write_text(reply.strip() + "\n", "utf-8")

@@ -1,0 +1,8 @@
+title = "Count the truckloads"
+subject = "code"
+ask = "Write truck_loads(volume, capacity) in Python: how many trips to carry a volume of soil. Refuse a capacity of zero or less."
+deliverable = "loads.py"
+rounds = 3
+
+[[check]]
+run = ["python3", "check.py"]

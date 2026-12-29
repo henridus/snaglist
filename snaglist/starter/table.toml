@@ -1,0 +1,28 @@
+# Who is seated, and who may do what.
+# "family" is the company behind the model. Nobody reviews their own family.
+# A member has either a command (the prompt goes to standard input, or to {prompt_file})
+# or an inbox: a folder where you carry the messages by hand, for any chat without a command line.
+
+[members.grok]
+family = "xai"
+command = ["grok", "--prompt-file", "{prompt_file}", "--tools", "read_file", "--max-turns", "3", "--no-auto-update"]
+
+[members.claude]
+family = "anthropic"
+command = ["claude", "-p", "--tools", "", "--safe-mode", "--no-session-persistence"]
+
+[members.chatgpt]
+family = "openai"
+command = ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "-"]
+
+# [members.any-chat]
+# family = "another company"
+# inbox = "inbox"
+
+[subjects.writing]
+does = ["chatgpt", "claude"]
+reviews = ["grok", "claude"]
+
+[subjects.code]
+does = ["grok", "claude"]
+reviews = ["chatgpt", "claude", "grok"]

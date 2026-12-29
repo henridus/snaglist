@@ -1,0 +1,151 @@
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+from . import __version__, gate, job as jobs, page, runner, score, table
+from .members import CallFailed, Waiting
+
+HERE = Path(__file__).resolve().parent
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="snaglist", description="AIs from rival families do the work and review it. "
+                                "A plain program, the gate, is the only one allowed to say done.")
+    p.add_argument("--version", action="version", version=__version__)
+    p.add_argument("--root", default=".", help="folder holding table.toml and jobs/ (default: here)")
+    sub = p.add_subparsers(dest="do", required=True, metavar="COMMAND")
+    c = sub.add_parser("demo", help="play three jobs with scripted members: no key, no network")
+    c.add_argument("folder", nargs="?", default="snaglist-demo")
+    c = sub.add_parser("init", help="write a starter table.toml and one job")
+    c = sub.add_parser("probe", help="check which members really answer")
+    c.add_argument("members", nargs="*")
+    c = sub.add_parser("who", help="say who would do and who would review a subject")
+    c.add_argument("subject")
+    for name, text in (("run", "work, review, gate, until it opens or the rounds run out"),
+                       ("gate", "decide again from the files; exit code 0 means done"),
+                       ("verify", "check that an earlier done still holds")):
+        c = sub.add_parser(name, help=text)
+        c.add_argument("job")
+        c.add_argument("--allow-run", action="store_true", help="let the gate run the job's own test commands")
+        if name == "gate":
+            c.add_argument("--json", action="store_true", help="print the decision as JSON")
+    c = sub.add_parser("dispute", help="record that a job is wrong, whatever the gate said")
+    c.add_argument("job")
+    c.add_argument("why")
+    sub.add_parser("score", help="count who said done too early, the gate included")
+    c = sub.add_parser("page", help="write snaglist.html, a single file to open in a browser")
+    c.add_argument("--out")
+    a = p.parse_args(argv)
+    try:
+        return globals()["do_" + a.do](a, Path(a.root))
+    except Waiting as e:
+        print(f"waiting. {e}")
+        return 3
+    except (table.TableError, jobs.JobError, CallFailed, FileExistsError) as e:
+        print(f"snaglist: {e}", file=sys.stderr)
+        return 2
+
+
+def copy_new(source, target):
+    target = Path(target)
+    if target.exists() and any(target.iterdir()):
+        raise FileExistsError(f"{target} already exists and is not empty")
+    shutil.copytree(source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    return target
+
+
+def do_demo(a, root):
+    root = copy_new(HERE / "demo", a.folder)
+    t = table.load(root)
+    print("Scripted demo: the replies were written in advance, no AI is called. The gate is the real one.\n")
+    for name in t["members"]:
+        runner.probe(root, t, name)
+    for j in jobs.every(root):
+        runner.run(root, t, j, allow_run=True)
+        print()
+    out = page.write(root)
+    print(score.table(score.tally(root)))
+    print(f"\nOpen {out.resolve()} in a browser.\nThen change one word in "
+          f"{jobs.Job(root, 'trench-letter').work_path(3)} and run:\n"
+          f"  python3 -m snaglist --root {root} verify trench-letter")
+    return 0
+
+
+def do_init(a, root):
+    if (root / "table.toml").exists():
+        raise FileExistsError("table.toml already exists")
+    shutil.copytree(HERE / "starter", root, dirs_exist_ok=True)
+    print("Wrote table.toml and jobs/first-job. Edit both, then: snaglist probe, snaglist run first-job")
+    return 0
+
+
+def do_probe(a, root):
+    t, bad = table.load(root), 0
+    for name in a.members or t["members"]:
+        if name not in t["members"]:
+            raise table.TableError(f"{name} is not a member")
+        ok, detail = runner.probe(root, t, name)
+        bad += not ok
+        print(f"{'ok ' if ok else 'NO '} {name}: {detail}")
+    return 1 if bad else 0
+
+
+def do_who(a, root):
+    author, reviewer = table.seat(root, table.load(root), a.subject)
+    print(f"{author} does, {reviewer} reviews")
+    return 0
+
+
+def allowed(a, root):
+    j = jobs.Job(root, a.job)
+    if j.needs_run() and not a.allow_run:
+        raise jobs.JobError(f"{j.id} has a test that runs the delivered code on this computer. "
+                            "If you accept that, add --allow-run. Nothing was decided")
+    return j
+
+
+def do_run(a, root):
+    g = runner.run(root, table.load(root), allowed(a, root), a.allow_run)
+    return 0 if g["state"] == "done" else 1
+
+
+def do_gate(a, root):
+    g = gate.close(allowed(a, root), a.allow_run)
+    if a.json:
+        print(json.dumps(g, indent=1, ensure_ascii=False))
+    else:
+        for c in g["checks"]:
+            print(f"{'ok ' if c['ok'] else 'NO '} {c['what'] if c['ok'] else c['detail']}")
+        print(g["state"])
+    return 0 if g["state"] == "done" else 1
+
+
+def do_verify(a, root):
+    wrong = gate.verify(allowed(a, root), a.allow_run)
+    for w in wrong:
+        print("NO ", w)
+    print("no longer done" if wrong else "still done")
+    return 1 if wrong else 0
+
+
+def do_dispute(a, root):
+    j = jobs.Job(root, a.job)
+    before = j.gate() or {}
+    said = before.get("state") == "done" or bool((j.dispute() or {}).get("gate_said_done"))
+    (j.dir / "dispute.json").write_text(json.dumps(
+        {"why": a.why, "at": table.stamp(), "gate_said_done": said}, indent=1, ensure_ascii=False) + "\n", "utf-8")
+    gate.close(j)
+    print("recorded; " + ("this counts as the gate's mistake" if said else "the gate had not said done"))
+    return 0
+
+
+def do_score(a, root):
+    print(score.table(score.tally(root)))
+    return 0
+
+
+def do_page(a, root):
+    print(page.write(root, a.out).resolve())
+    return 0
