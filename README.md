@@ -96,7 +96,18 @@ The facts go in `materials/`. In a script or in CI, use the gate alone: `snaglis
 - **Fingerprints are not signatures.** They catch changes and careless forgeries. A program that can write to the whole folder can forge the whole folder.
 - **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust. Such code can also cheat your test, for example by ending the program early.
 - **It is not a council.** Models do not vote here. If you want them to debate, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
-- **What has been tested:** the 37 tests, the demo, and the one real run above, whose messages were carried by another agent. The starter commands were checked against the Grok, Claude and Codex command lines, but not yet with a live answer. If one fails, `probe` tells you.
+- **What has been tested:** the 37 tests, the demo, and the one real run above, whose messages were carried by another agent. The starter commands for Claude (Claude Code 2.1.358) and ChatGPT (codex-cli 0.180.0) each gave a live, correct answer to one small sum, launched from a separate script. The Grok command was checked against the Grok CLI 1.0.122, but never got a live answer: that CLI is not installed and signed in on the machine where my AIs run, and the Grok review above came through Cursor. A full job where the program itself calls live AIs has not been run yet. If a command fails, `probe` tells you.
+
+## Planned: the round table
+
+**Not built yet.** Today a job seats two: one AI does, one reviews. The next step is to let the whole table speak before the work starts.
+
+1. Every member gets the same question and answers alone, on a short form: position, three reasons at most, the main risk, and what would change its mind.
+2. Everyone then reads the other answers without the names, and may change position once, saying why.
+3. A person decides. Disagreements are shown, not averaged, and no vote replaces the decision.
+4. The decision becomes the request of a job. The objections that were not answered become its first snags, so the gate cannot open over them.
+
+The private table already works a little like this, with the messages carried by an agent: that is how the name of this project was chosen. This section will move up when the program does it alone.
 
 ## Where the rules come from
 
