@@ -7,8 +7,8 @@ Closed: the numbers of earlier snags that are really fixed, such as S1, S3. Or: 
 Withdrawn: a number and the reason, only if an earlier snag was your mistake. Or: none
 Checked: one sentence on what you compared with what
 Snags:
-- quote: "exact words copied from the work" | problem: what is wrong, in one sentence
-- quote: none | problem: what the work leaves out, or a fault that no exact words show, such as capitals"""
+- quote: "exact wrong words copied from the work, all of which must disappear" | problem: what is wrong, in one sentence
+- quote: none | problem: what the work leaves out or must explain, or a fault in words that may stay, such as capitals"""
 
 
 def norm(text):
@@ -105,7 +105,7 @@ def fits(review, work, known):
     """Errors that show the reviewer did not read this text, or answers about snags nobody raised."""
     errors = [f"the quote {s['quote'][:60]!r} is not in the work" for s in review["snags"]
               if s["quote"] and not says(work, s["quote"])]
-    errors += [f"the quote {s['quote']!r} is too short" for s in review["snags"] if 0 < len(s["quote"]) < 3]
+    errors += [f"the quote {s['quote']!r} is too short" for s in review["snags"] if s["quote"] and len(norm(s["quote"])) < 3]
     return errors + [f"{n} was never raised" for n in [*review["closed"], *review["withdrawn"]] if n not in known]
 
 

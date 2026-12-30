@@ -54,6 +54,8 @@ Hermes, a third agent of mine, carried the messages between their chats; it has 
 python3 -m snaglist --root examples/recorded verify three-trenches
 ```
 
+Then the program called the AIs itself: ChatGPT, Claude and Grok, nine jobs in three passes, seven done and two refused. The refusals showed a fault in the program, not only in the texts. [What happened and what changed](examples/live-runs.md).
+
 ## Use it with your own AIs
 
 ```
@@ -96,7 +98,8 @@ The facts go in `materials/`. In a script or in CI, use the gate alone: `snaglis
 - **Fingerprints are not signatures.** They catch changes and careless forgeries. A program that can write to the whole folder can forge the whole folder.
 - **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust. Such code can also cheat your test, for example by ending the program early.
 - **It is not a council.** Models do not vote here. If you want them to debate, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
-- **What has been tested:** the 37 tests, the demo, and the one real run above, whose messages were carried by another agent. The starter commands for Claude (Claude Code 2.1.358) and ChatGPT (codex-cli 0.180.0) each gave a live, correct answer to one small sum, launched from a separate script. The Grok command was checked against the Grok CLI 1.0.122, but never got a live answer: that CLI is not installed and signed in on the machine where my AIs run, and the Grok review above came through Cursor. A full job where the program itself calls live AIs has not been run yet. If a command fails, `probe` tells you.
+- **What has been tested:** the 39 tests, the demo, the recorded run above, and nine live jobs launched by the program: seven done, two refused, [all listed here](examples/live-runs.md). The starter commands for Claude and ChatGPT were used live. Grok was called through T3 Code: its own command was only checked against the Grok CLI 1.0.122, because that CLI is not installed and signed in where my AIs run. If a command fails, `probe` tells you.
+- **It can refuse a right text.** That happened twice in the nine live jobs, when a reviewer quoted words that were allowed to stay. The form and the program were corrected since; it can still happen, and a wrong refusal costs less than a wrong "done".
 
 ## Planned: the round table
 

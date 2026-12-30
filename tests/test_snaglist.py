@@ -65,6 +65,10 @@ class Review(unittest.TestCase):
     def ledger(self, *rounds):
         return {s["id"]: s["state"] for s in review.ledger([(w, review.parse(t)[0]) for w, t in rounds])}
 
+    def test_a_quote_too_short_to_point_at_anything_is_sent_back(self):
+        r = {"closed": [], "withdrawn": {}, "snags": [{"quote": "**6**", "problem": "five trips are enough"}]}
+        self.assertIn("too short", review.fits(r, "Trips: **6**", set())[0])
+
     def test_a_closed_snag_stays_while_the_words_stay(self):
         first = ("old rule, old rule", form(Snags='\n- quote: "old rule" | problem: retired'))
         close = GOOD.replace("Closed: none", "Closed: S1")
@@ -219,6 +223,24 @@ class Running(Folder):
         with self.assertRaises(members.Waiting):  # refused, so it asks for a third round
             self.play("truck-loads")
         self.assertEqual(j.gate()["state"], "refused")
+
+    def test_a_closed_snag_whose_words_stay_is_asked_about_once(self):
+        r = self.root / "replies"
+        again = r / "trench-letter-2-review-again.birch.reply.md"
+        prompts = []
+        with mock.patch.object(runner, "ask", side_effect=lambda *a: prompts.append(a[4]) or members.ask(*a)):
+            j, _ = self.play()
+        asked = [p for p in prompts if "is closed, but the work still says" in p]
+        self.assertEqual(len(asked), 1)
+        self.assertIn("move it to Withdrawn", asked[0])
+        shutil.rmtree(j.dir / "rounds")
+        text = again.read_text("utf-8")
+        again.write_text(text.replace("Closed: S1, S2, S3", "Closed: S1, S3")
+                         .replace("Withdrawn: none", "Withdrawn: S2, the words are right as they stand"), "utf-8")
+        (j.dir / "gate.json").unlink()
+        j, g = self.play()
+        self.assertEqual(g["round"], 2)
+        self.assertIn("withdrawn", [s["state"] for s in j.ledger()])
 
     def test_claim_and_fence_are_taken_off(self):
         self.assertEqual(runner.split_claim("```md\nHello\n```\n\nClaim: done"), ("Hello\n", "done"))

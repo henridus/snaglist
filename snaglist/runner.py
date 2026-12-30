@@ -138,12 +138,21 @@ def run(root, table, job, allow_run=False, say=print):
 def review_once(root, table, job, n, reviewer):
     """One chance to hand in a readable form. After that the bad form stands, and the gate refuses it."""
     known = {s["id"] for s in review.ledger([(w, r) for _, w, r, _ in job.reviewed()])}
-    work, errors = job.work_path(n).read_text("utf-8"), []
+    work, sent_back = job.work_path(n).read_text("utf-8"), []
     for attempt in ("review", "review-again"):
-        reply = call(root, table, reviewer, f"{job.id}-{n}-{attempt}", review_prompt(job, n, errors))
+        reply = call(root, table, reviewer, f"{job.id}-{n}-{attempt}", review_prompt(job, n, sent_back))
         r, errors = review.parse(reply)
         errors = errors + review.fits(r, work, known)
-        if not errors:
+        sent_back = errors + stuck(job, n, work, r)
+        if not sent_back:
             break
     job.save(n, reviewed_sha256=sha(job.work_path(n)), reviewed_at=stamp(), form_errors=errors)
     (job.round(n) / "review.md").write_text(reply.strip() + "\n", "utf-8")
+
+
+def stuck(job, n, work, r):
+    """Snags closed in this review although their words are still there. Asked once; the gate decides either way."""
+    before = [(w, old) for i, w, old, _ in job.reviewed() if i < n]
+    return [f"{s['id']} is closed, but the work still says \"{s['quote']}\". If these words are wrong, leave {s['id']} "
+            f"out of Closed. If they are right as they stand, move it to Withdrawn and say why"
+            for s in review.ledger([*before, (work, r)]) if s["state"] == "still there" and s["id"] in r["closed"]]
