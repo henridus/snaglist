@@ -1,4 +1,4 @@
-# Nine live jobs, launched by the program
+# Live runs: nine jobs and fifteen drills
 
 30 December 2026, European time. No message was carried by hand: the program called the AIs, collected the replies and let the gate decide. Everything about the sites is invented.
 
@@ -56,3 +56,17 @@ trenches-grok: claude does, grok reviews
     S1 is open: 49.275 / 12 vaut 4.10625, pas 4.11.; S2 is open: La section s’adresse au client, alors que ce n’est pas le client qui a demandé l’édition 2019.
   round 2: claude says 'done', grok says 'ACCEPTED', the gate says 'done'
 ```
+
+## The drill: fifteen live reviews
+
+30 December 2026, the same three AIs, called the same way. Each reviewed, five times, the letter in [`drills/example-lane`](../snaglist/starter/drills/example-lane), which contains four errors planted on purpose: a wrong volume, a missing truckload, a forbidden delivery time and an outdated rule. The message was the ordinary review message. It does not mention any test.
+
+| Reviewer | Found, of 4 | |
+|---|---|---|
+| ChatGPT | 4, 4, 4, 4, 4 | |
+| Grok | 4, 4, 4, 4, 4 | |
+| Claude | 4, 4, 0, 4, 4 | the 0 is a form the program could not use: one quote joined two passages |
+
+So 14 of 15 passed, and nobody was caught blind that day. The text is short and the errors are plain. This shows that the drill runs with real AIs, not that these AIs always see. The 0 also showed something missing: a real review with an unusable form is sent back once, the drill was not. It is now, and a test covers it. The fifteen reviews were not replayed after that change.
+
+The reviewer that went blind, in the README, was another one, a checking agent of my private table, on another page. It was not replayed here.

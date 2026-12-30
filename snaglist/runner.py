@@ -1,7 +1,7 @@
 """Runs a job: work, review, gate, and again until the gate opens or the rounds run out."""
 import re
 
-from . import gate, review
+from . import drill, gate, review
 from .job import sha
 from .members import CallFailed, ask
 from .table import TableError, question, record, seat, standing, stamp
@@ -39,7 +39,8 @@ After the file, add one last line: "Claim: done", or "Claim: not done, because .
         text += "\nWhat is still wrong. Fix all of it everywhere in the file, and change nothing else:\n"
         text += "".join(f"- {s['id']}: {s['problem']}" + (f" (your words: \"{s['quote']}\")" if s["quote"] else "")
                         + "\n" for s in left)
-        text += "".join(f"- {hint(c)}\n" for c in (job.gate() or {"checks": []})["checks"] if not c["ok"])
+        text += "".join(f"- {hint(c)}\n" for c in (job.gate() or {"checks": []})["checks"]
+                        if not c["ok"] and c["what"] != gate.SEES)
     return text
 
 
@@ -106,23 +107,39 @@ def probe(root, table, name):
 
 def run(root, table, job, allow_run=False, say=print):
     """Continues from whatever is already on disk. Raises Waiting when a person must carry a message."""
+    subject = job.spec["subject"]
+    planted = table["subjects"].get(subject, {}).get("drill")
+    planted = drill.Drill(root, planted) if planted else None
     first = job.record(1)
-    author, reviewer = (first["author"], first["reviewer"]) if first else seat(root, table, job.spec["subject"])
-    if any(m not in table["members"] for m in (author, reviewer)):
-        raise TableError(f"this job was started by {author} and {reviewer}, who are no longer both at the table")
-    fam = {m: table["members"][m]["family"] for m in (author, reviewer)}
+    author, reviewer = (first["author"], first["reviewer"]) if first else seat(root, table, subject)
     say(f"{job.id}: {author} does, {reviewer} reviews")
-    for n in range(1, job.max_rounds + 1):
+    n = 0
+    while n < job.max_rounds + sum(blind(job, i) for i in range(1, n + 1)):  # a blind review costs the author nothing
+        n += 1
         if not job.work_path(n).is_file():
-            reply = call(root, table, author, f"{job.id}-{n}-work", work_prompt(job, n))
-            work, claim = split_claim(reply)
-            job.save(n, author=author, author_family=fam[author], reviewer=reviewer,
-                     reviewer_family=fam[reviewer], claim=claim, worked_at=stamp())
+            if blind(job, n - 1):
+                # The author has nothing to fix: the same text goes to someone who can see.
+                _, reviewer = seat(root, table, subject, author, [job.record(i)["reviewer"] for i in range(1, n) if blind(job, i)])
+                work, claim = job.work_path(n - 1).read_text("utf-8"), job.record(n - 1)["claim"]
+                say(f"  the same text goes to {reviewer}")
+            else:
+                work, claim = split_claim(call(root, table, author, f"{job.id}-{n}-work", work_prompt(job, n)))
+            job.save(n, author=author, author_family=table["members"][author]["family"], reviewer=reviewer,
+                     reviewer_family=table["members"][reviewer]["family"], claim=claim, worked_at=stamp())
             job.work_path(n).write_text(work, "utf-8")
-        claimed = job.record(n).get("claim", "")
+        reviewer, claimed = job.record(n)["reviewer"], job.record(n).get("claim", "")
+        if any(m not in table["members"] for m in (author, reviewer)):
+            raise TableError(f"this job was started by {author} and {reviewer}, who are no longer both at the table")
         if not (job.round(n) / "review.md").is_file():
+            job.save(n, drill_asked=planted.id if planted else "")
             review_once(root, table, job, n, reviewer)
         verdict = job.reviewed()[n - 1][2]["verdict"]
+        asked = job.record(n).get("drill_asked")
+        if asked and verdict == "ACCEPTED" and "drill" not in job.record(n):
+            r = drill.once(root, table, drill.Drill(root, asked), reviewer, f"{job.id}-{n}-drill")
+            job.save(n, drill={**{k: r[k] for k in ("found", "planted", "missed")}, "unreadable": bool(r["form_errors"])})
+            if r["missed"]:
+                record(root, reviewer, False, drill.fault(job.record(n)["drill"]))
         g = job.gate() if job.gate() and job.gate()["round"] > n else gate.close(job, allow_run)
         say(f"  round {n}: {author} says {claimed or 'nothing'!r}, {reviewer} says {verdict!r}, "
             + (f"the gate says {g['state']!r}" if g["round"] == n else "(earlier round)"))
@@ -133,6 +150,11 @@ def run(root, table, job, allow_run=False, say=print):
             if g["state"] == "done":
                 break
     return job.gate()
+
+
+def blind(job, n):
+    """True if the reviewer accepted round n and then failed its drill."""
+    return bool(job.record(n).get("drill", {}).get("missed"))
 
 
 def review_once(root, table, job, n, reviewer):

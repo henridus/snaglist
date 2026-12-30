@@ -19,6 +19,7 @@ def data(root):
             g, rec = j.round(n) / "gate.json", j.record(n)
             rounds.append({"work": work, "author": rec.get("author"), "reviewer": rec.get("reviewer"),
                            "claim": rec.get("claim", ""), "verdict": r["verdict"], "checked": r["checked"],
+                           "drill": rec.get("drill"),
                            "snags": review.ledger([(w, x) for _, w, x, _ in done[:i]]),
                            "gate": json.loads(g.read_text("utf-8")) if g.is_file() else None})
         if rounds and j.gate():

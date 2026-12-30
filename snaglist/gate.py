@@ -5,9 +5,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import review
+from . import drill, review
 from .job import sha
 from .table import stamp
+
+SEES = "The reviewer still finds planted errors"
 
 
 def run_check(job, work, command):
@@ -46,6 +48,10 @@ def decide(job, allow_run=False):
         "the work changed after it was reviewed")
     add("The review follows the form", not errors, "the review is not usable: " + "; ".join(errors))
     add("The reviewer accepted it", r["verdict"] == "ACCEPTED", f"the reviewer's verdict is {r['verdict'] or 'missing'}")
+    d = rec.get("drill")
+    if d or (rec.get("drill_asked") and r["verdict"] == "ACCEPTED"):
+        add(SEES, d and not d["missed"], f"{rec['reviewer']} accepted, but has not been drilled yet" if not d else
+            f"{rec['reviewer']} accepted, then {drill.fault(d)}. Its acceptance does not count")
     left = [s for s in job.ledger() if s["state"] in ("open", "still there")]
     add("No snag is left", not left, "; ".join(
         f"{s['id']} was closed, but the text still says “{s['quote']}”" if s["state"] == "still there"

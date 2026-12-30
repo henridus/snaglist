@@ -19,7 +19,10 @@ command = ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "
 # family = "another company"
 # inbox = "inbox"
 
+# "drill": each time a reviewer accepts, it is handed another text with errors planted on purpose.
+# If it misses one, its acceptance does not count and it loses its seat. Write your own in drills/.
 [subjects.writing]
+drill = "example-lane"
 does = ["chatgpt", "claude"]
 reviews = ["grok", "claude"]
 

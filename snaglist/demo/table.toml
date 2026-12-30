@@ -15,6 +15,11 @@ family = "company A"
 inbox = "replies"
 scripted = true
 
+[members.dogwood]
+family = "company D"
+inbox = "replies"
+scripted = true
+
 [subjects.writing]
 does = ["alder"]
 reviews = ["birch", "cedar"]
@@ -26,3 +31,8 @@ reviews = ["cedar", "alder"]
 [subjects.notice]
 does = ["cedar"]
 reviews = ["birch"]
+
+[subjects.report]
+does = ["birch"]
+reviews = ["dogwood", "alder"]
+drill = "example-lane"

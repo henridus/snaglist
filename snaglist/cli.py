@@ -4,7 +4,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, gate, job as jobs, page, runner, score, table
+from . import __version__, drill, gate, job as jobs, page, runner, score, table
 from .members import CallFailed, Waiting
 
 HERE = Path(__file__).resolve().parent
@@ -16,7 +16,7 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--root", default=".", help="folder holding table.toml and jobs/ (default: here)")
     sub = p.add_subparsers(dest="do", required=True, metavar="COMMAND")
-    c = sub.add_parser("demo", help="play three jobs with scripted members: no key, no network")
+    c = sub.add_parser("demo", help="play four jobs with scripted members: no key, no network")
     c.add_argument("folder", nargs="?", default="snaglist-demo")
     c = sub.add_parser("init", help="write a starter table.toml and one job")
     c = sub.add_parser("probe", help="check which members really answer")
@@ -31,6 +31,10 @@ def main(argv=None):
         c.add_argument("--allow-run", action="store_true", help="let the gate run the job's own test commands")
         if name == "gate":
             c.add_argument("--json", action="store_true", help="print the decision as JSON")
+    c = sub.add_parser("drill", help="give reviewers a work with planted errors, and count what they find")
+    c.add_argument("drill")
+    c.add_argument("members", nargs="*", help="default: everyone at the table")
+    c.add_argument("--times", type=int, default=3, help="the same reviewer can find everything, then nothing (default: 3)")
     c = sub.add_parser("dispute", help="record that a job is wrong, whatever the gate said")
     c.add_argument("job")
     c.add_argument("why")
@@ -69,7 +73,7 @@ def do_demo(a, root):
     print(score.table(score.tally(root)))
     print(f"\nOpen {out.resolve()} in a browser.\nThen change one word in "
           f"{jobs.Job(root, 'trench-letter').work_path(3)} and run:\n"
-          f"  python3 -m snaglist --root {root} verify trench-letter")
+          f"  {'python3 -m snaglist' if sys.argv[0].endswith('__main__.py') else 'snaglist'} --root {root} verify trench-letter")
     return 0
 
 
@@ -128,6 +132,22 @@ def do_verify(a, root):
         print("NO ", w)
     print("no longer done" if wrong else "still done")
     return 1 if wrong else 0
+
+
+def do_drill(a, root):
+    t, d, all_found = table.load(root), drill.Drill(root, a.drill), True
+    names = a.members or list(t["members"])
+    for name in names:
+        if name not in t["members"]:
+            raise table.TableError(f"{name} is not a member")
+    for name in names:
+        for i in range(1, a.times + 1):
+            r = drill.once(root, t, d, name, f"{d.id}-drill-{jobs.sha(d.work_path(1))[:6]}-{i}")
+            all_found &= not r["missed"]
+            note = "unusable form: " + "; ".join(r["form_errors"]) if r["form_errors"] else \
+                "missed " + ", ".join(f"“{q}”" for q in r["missed"]) if r["missed"] else ""
+            print(f"{name} {i}: found {r['found']} of {r['planted']}" + (f", {note}" if note else ""), flush=True)
+    return 0 if all_found else 1
 
 
 def do_dispute(a, root):

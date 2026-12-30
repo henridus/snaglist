@@ -83,17 +83,20 @@ def standing(root, name):
     return True, f"answered on {p['at'][:16].replace('T', ' ')} UTC"
 
 
-def seat(root, t, subject):
+def seat(root, t, subject, author=None, skip=()):
     """Pick the first author and reviewer who are both proven and come from different families."""
     if subject not in t["subjects"]:
         raise TableError(f"subject {subject!r} is not in table.toml")
     s, m = t["subjects"][subject], t["members"]
-    for a in s["does"]:
+    for a in [author] if author else s["does"]:
         for r in s["reviews"]:
-            if m[a]["family"] != m[r]["family"] and standing(root, a)[0] and standing(root, r)[0]:
+            if r not in skip and m[a]["family"] != m[r]["family"] and standing(root, a)[0] and standing(root, r)[0]:
                 return a, r
     why = "; ".join(f"{n}: {standing(root, n)[1]}" for n in dict.fromkeys(s["does"] + s["reviews"])
                     if not standing(root, n)[0])
+    if skip:
+        raise TableError(f"nobody else can review: {', '.join(dict.fromkeys(skip))} failed the drill on this job. "
+                         f"Add a member of another family to the reviews of {subject!r}")
     raise TableError(f"nobody can take {subject!r} right now ({why}). Run: snaglist probe")
 
 

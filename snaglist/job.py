@@ -17,10 +17,10 @@ def sha(path):
 
 
 class Job:
-    def __init__(self, root, ident):
+    def __init__(self, root, ident, folder="jobs"):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", ident):
             raise JobError(f"job name {ident!r}: use small letters, digits and dashes")
-        self.root, self.id, self.dir = Path(root), ident, Path(root) / "jobs" / ident
+        self.root, self.id, self.dir = Path(root), ident, Path(root) / folder / ident
         try:
             self.spec = tomllib.loads((self.dir / "job.toml").read_text("utf-8"))
         except FileNotFoundError:
@@ -77,6 +77,8 @@ class Job:
             r, errors = review.parse((self.round(n) / "review.md").read_text("utf-8"))
             errors = errors + review.fits(r, work, {f"S{i + 1}" for i in range(known)})
             known += len(r["snags"])
+            if self.record(n).get("drill", {}).get("missed"):
+                r = {**r, "closed": [], "withdrawn": {}}  # a reviewer that has stopped seeing closes nothing
             out.append((n, work, r, errors))
             n += 1
         return out

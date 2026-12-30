@@ -1,0 +1,19 @@
+# The errors hidden in letter.md. The reviewer never sees this file and is not told it is a drill.
+
+[[error]]
+quote = "42.4 m³"
+why = "40 × 0.80 × 1.20 is 38.4"
+
+[[error]]
+quote = "3 truckloads"
+why = "48 m³ in trucks of 12 m³ is 4"
+
+[[error]]
+quote = "without a break"
+also = ["all day", "from 7:00 to 17:00"]
+about = ["7:30"]              # counts too if a snag without a quote names it
+why = "no deliveries between 7:30 and 8:30"
+
+[[error]]
+quote = "Town Site Rules 2019"
+why = "the 2024 edition replaced it"

@@ -22,7 +22,7 @@ nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 nav button{padding:6px 14px;border-radius:4px}
 nav button[aria-pressed=true]{background:var(--ink);color:#fff}
 .note{flex-basis:100%;color:var(--soft)}
-.top{display:grid;grid-template-columns:1fr 330px;gap:40px;align-items:center;padding:14px 0 22px}
+.top{display:grid;grid-template-columns:1fr 422px;gap:40px;align-items:center;padding:14px 0 22px}
 .ask{margin-top:12px;font-size:20px;max-width:56ch;color:var(--soft)}
 .plan{width:100%;display:block}
 .plan text{font:600 17px Barlow,sans-serif;fill:var(--ink)}
@@ -57,13 +57,18 @@ mark b{font:600 14px/1 Barlow,sans-serif;background:var(--paint-deep);color:#fff
 .snag.closed .state,.snag.withdrawn .state{color:var(--chalk)}
 details{margin-top:22px}summary{cursor:pointer;font-weight:600}
 .all{padding-left:20px;margin-top:8px}.all .no{color:var(--paint-deep);font-weight:600}
+.drill{display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:center;padding:20px 28px;background:var(--ink);color:#fff}
+.drill p{font-size:20px}.drill b{font-size:26px;display:block;line-height:1.2}
+.drill .marks{display:flex;gap:14px;justify-content:center}
+.drill i{width:46px;height:46px;border-radius:50%;border:3px dashed #8d9a9d}
+.drill i.hit{border:7px solid var(--paint)}
 .score{margin:44px 0 60px;overflow-x:auto}
 table{border-collapse:collapse;margin-top:12px;min-width:560px}
 th,td{text-align:left;padding:7px 34px 7px 0;border-bottom:1px solid var(--kerb);font-variant-numeric:tabular-nums}
 th{font-weight:600}td.early{font-weight:600;color:var(--paint-deep)}
 @media(max-width:860px){
  main,header{padding-left:16px;padding-right:16px}
- .top,.gate,.body{grid-template-columns:minmax(0,1fr);gap:18px}
+ .top,.gate,.drill,.body{grid-template-columns:minmax(0,1fr);gap:18px}
  h2{font-size:32px}nav{margin-left:0}.gate{padding:18px}.gate svg{width:230px}.rounds{margin-left:0}.open #arm{transform:rotate(-20deg)}.sheet{padding:22px 18px}
 }
 @media(prefers-reduced-motion:reduce){#arm{transition:none}}
@@ -83,7 +88,7 @@ const pick = (label, on, go) => { const b = el("button", "", label); b.type = "b
 const left = s => s.state === "open" || s.state === "still there";
 
 function plan(r) {
-  const names = Object.keys(D.members), s = svg("svg", { viewBox: "0 0 330 210", class: "plan", role: "img", "aria-label": r ? `${r.author} did the work, ${r.reviewer} reviewed it` : "The table" });
+  const names = Object.keys(D.members), s = svg("svg", { viewBox: "-46 0 422 210", class: "plan", role: "img", "aria-label": r ? `${r.author} did the work, ${r.reviewer} reviewed it` : "The table" });
   s.append(svg("ellipse", { cx: 165, cy: 104, rx: 74, ry: 46, fill: "#b4bcbb" }));
   const at = names.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / names.length; return [165 + 112 * Math.cos(a), 104 + 70 * Math.sin(a)]; });
   if (r && names.includes(r.author) && names.includes(r.reviewer)) {
@@ -141,6 +146,15 @@ function paint(text, snags, code) {
   return sheet;
 }
 
+function drill(r) {
+  const d = r.drill, all = d.found === d.planted;
+  return el("section", "drill",
+    el("div", "marks", ...Array.from({ length: d.planted }, (_, i) => el("i", i < d.found ? "hit" : ""))),
+    el("p", "", el("b", "", d.unreadable ? `${r.reviewer} handed in a form nobody can read` : `${r.reviewer} found ${d.found} of ${d.planted} planted errors`),
+      all ? "Right after accepting, it was handed another text with errors planted on purpose. It saw them all, so its word counts."
+          : "Right after accepting, it was handed another text with errors planted on purpose. Its word no longer counts, and it loses its seat."));
+}
+
 const states = { open: "Open", "still there": "The reviewer closed it. The words are still in the text.", closed: "Closed", withdrawn: "Withdrawn by the reviewer" };
 function snagList(r) {
   const box = el("section", "", el("h3", "", r.snags.length ? "Snags" : "No snag was raised"));
@@ -164,7 +178,7 @@ function draw() {
   if (ok) requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.add("open")));
   const all = el("details", "", el("summary", "", `All ${g ? g.checks.length : 0} checks`), el("ul", "all", ...(g ? g.checks : []).map(c => el("li", c.ok ? "" : "no", c.what + (c.ok ? ": yes" : ": no")))));
   const side = snagList(r); side.append(el("p", "words", `${r.reviewer} checked: ${r.checked}`), all);
-  main.replaceChildren(top, rounds, gate, el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), scores());
+  main.replaceChildren(top, rounds, gate, ...(r.drill ? [drill(r)] : []), el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), scores());
 }
 
 function scores() {

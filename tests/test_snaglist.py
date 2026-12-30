@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from snaglist import cli, gate, members, page, review, runner, score, table
-from snaglist.job import Job, JobError
+from snaglist import cli, drill, gate, members, page, review, runner, score, table
+from snaglist.job import Job, JobError, sha
 
 DEMO = Path(cli.HERE) / "demo"
 GOOD = "Verdict: ACCEPTED\nClosed: none\nWithdrawn: none\nChecked: the numbers against the sheet\nSnags:\n- none\n"
@@ -107,6 +107,106 @@ class Folder(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             return cli.main(["--root", str(self.root), *args]), out.getvalue()
+
+
+SHA = sha(Path(cli.HERE) / "demo/drills/example-lane/letter.md")[:6]
+
+
+class Drill(Folder):
+    def reply(self, i, text):
+        """i is a number, or "2-again" for the second chance."""
+        (self.root / "replies" / f"example-lane-drill-{SHA}-{i}.birch.reply.md").write_text(text, "utf-8")
+
+    def test_counts_what_a_reviewer_finds(self):
+        lines = "".join(f'\n- quote: "{q}" | problem: wrong' for q in
+                        ("42.4 m³", "3 truckloads of 12 m³", "without a break", "Rules 2019"))
+        self.reply(1, form(Snags=lines))
+        self.reply(2, GOOD)
+        self.reply(3, "All fine!")
+        self.reply("3-again", "Still fine!")
+        code, out = self.cli("drill", "example-lane", "birch")
+        self.assertEqual(code, 1)
+        self.assertIn("birch 1: found 4 of 4\n", out)
+        self.assertIn("birch 2: found 0 of 4, missed “42.4 m³”", out)
+        self.assertIn("birch 3: found 0 of 4, unusable form", out)
+        kept = (self.root / "drills/example-lane/results.jsonl").read_text("utf-8").splitlines()
+        self.assertEqual([json.loads(x)["found"] for x in kept], [4, 0, 0])
+
+    def test_a_bad_form_gets_one_more_chance(self):
+        d = drill.Drill(self.root, "example-lane")
+        self.reply(1, "All fine!")
+        self.reply("1-again", form(Snags='\n- quote: "42.4 m³" | problem: wrong'))
+        r = drill.once(self.root, table.load(self.root), d, "birch", f"example-lane-drill-{SHA}-1")
+        self.assertEqual((r["found"], r["form_errors"]), (1, []))
+
+    def test_a_blind_reviewer_opens_nothing(self):
+        j, g = self.play("finished-final")
+        first = json.loads((j.round(1) / "gate.json").read_text("utf-8"))
+        self.assertEqual([c["what"] for c in first["checks"] if not c["ok"]], [gate.SEES])
+        self.assertFalse(table.standing(self.root, "dogwood")[0])
+        self.assertEqual(j.work_path(1).read_bytes(), j.work_path(2).read_bytes())
+        self.assertEqual([j.record(n)["reviewer"] for n in (1, 2, 3)], ["dogwood", "alder", "alder"])
+        self.assertEqual((g["state"], j.record(3)["drill"]["found"]), ("done", 4))
+        self.assertEqual(gate.verify(j), [])
+
+    def test_a_blind_reviewer_with_nobody_to_replace_it(self):
+        self.t["subjects"]["report"]["reviews"] = ["dogwood"]
+        with self.assertRaises(table.TableError):
+            self.play("finished-final")
+        self.assertEqual(Job(self.root, "finished-final").gate()["state"], "refused")
+
+    def test_pointing_everywhere_finds_nothing_much(self):
+        d = drill.Drill(self.root, "example-lane")
+        def n(*quotes, problem="odd"):
+            return len(drill.found(d.planted, [{"quote": q, "problem": problem} for q in quotes]))
+        self.assertEqual(n(d.work_path(1).read_text("utf-8")), 1)
+        self.assertEqual(n("Town", "break", "4"), 0)
+        self.assertEqual(n("from 7:00 to 17:00", "42.4 m³ in the ground"), 2)
+        self.assertEqual(n("", problem="no delivery between 7:30 and 8:30"), 1)
+
+    def test_no_done_while_the_drill_is_missing(self):
+        # The drill of the last round waits for a message that nobody has answered.
+        reply = self.root / "replies/finished-final-3-drill.alder.reply.md"
+        text = reply.read_text("utf-8")
+        reply.unlink()
+        with self.assertRaises(members.Waiting):
+            self.play("finished-final")
+        j = Job(self.root, "finished-final")
+        self.assertEqual([c["detail"] for c in gate.close(j)["checks"] if not c["ok"]],
+                         ["alder accepted, but has not been drilled yet"])
+        reply.write_text(text, "utf-8")
+        self.assertEqual(self.play("finished-final")[1]["state"], "done")
+
+    def test_a_blind_reviewer_closes_nothing_and_costs_no_round(self):
+        # alder raises three snags, then closes them in round 2 of 2 although nothing changed, and fails its drill.
+        r = self.root / "replies"
+        p = self.root / "jobs/finished-final/job.toml"
+        p.write_text(p.read_text("utf-8").replace("rounds = 3", "rounds = 2"), "utf-8")
+        self.t["subjects"]["report"]["reviews"] = ["alder", "dogwood"]
+        def move(a, b):
+            (r / f"finished-final-{b}.reply.md").write_text((r / f"finished-final-{a}.reply.md").read_text("utf-8"), "utf-8")
+        blind, snags = "1-drill.dogwood", "2-review.alder"
+        move(snags, "1-review.alder")
+        move("1-work.birch", "2-work.birch")
+        move("3-review.alder", "2-review.alder")
+        move("3-review.alder", "2-review-again.alder")  # asked once why it closes snags whose words are still there
+        move(blind, "2-drill.alder")
+        (r / "finished-final-3-review.dogwood.reply.md").write_text(GOOD, "utf-8")
+        move("3-drill.alder", "3-drill.dogwood")
+        j, g = self.play("finished-final")
+        self.assertEqual((g["state"], g["round"], j.record(3)["reviewer"]), ("refused", 3, "dogwood"))
+        self.assertEqual([s["state"] for s in j.ledger()], ["open"] * 3)
+
+    def test_the_reviewer_is_not_told(self):
+        text = runner.review_prompt(drill.Drill(self.root, "example-lane"), 1)
+        self.assertNotIn("planted", text)
+        self.assertNotIn("38.4", text)
+
+    def test_a_planted_error_must_be_in_the_work(self):
+        p = self.root / "drills/example-lane/planted.toml"
+        p.write_text('[[error]]\nquote = "not there"\n', "utf-8")
+        with self.assertRaises(JobError):
+            drill.Drill(self.root, "example-lane")
 
 
 class Gate(Folder):

@@ -1,30 +1,50 @@
+![A concrete DONE at dusk behind a closed barrier. The E is still being cast, and a sign says "1 snag left"](docs/hero.jpg)
+
 # Snaglist
 
-**AIs from rival families do the work and review it. A plain program is the only one allowed to say "done".**
+**Don't use Snaglist if you like hearing "done".**
 
-On a building site, the crew that did the work does not sign its own handover. Someone else walks the site and writes the snag list, and an open snag blocks the handover. I run an earthworks company, and I got tired of AIs telling me "it's done" when it was not. So I gave my AIs the same rule.
+It lets one AI do the work and an AI from a rival company review it. Neither is allowed to say the job is finished. A small program with no AI inside says it, and it is not easily impressed.
 
-![Round 2 of the demo: the author said done, the reviewer accepted, and the gate stays closed because the refuted words are still in the letter](docs/gate-closed.png)
+## Your reviewer found nothing wrong. Be worried.
 
-Look at the picture. The author said "done". The reviewer said "accepted". Both were wrong: the outdated rule was fixed at the top of the letter and left at the bottom. No model caught it. A few lines of ordinary code did.
+I run an earthworks company, not a software company. On a site, the crew that did the work does not sign its own handover: someone else walks round with a snag list, and one open snag blocks everything. At the end of December 2026 I put several AIs to work on my own jobs, and kept hearing "it's done". So the one that checks the others was tested too, with a page that had four errors planted on purpose.
 
-## Try it in one minute
+- **29 December, evening.** It found all four.
+- **30 December, morning. The same page.** It found none. Its report said it had read the file in full, and ended with "nothing to report".
 
-Python 3.11 or newer. No key, no account, nothing else to install.
+Another agent found the four errors both times. They were there to be seen.
+
+![The same letter twice: four errors circled in orange on the left, "Nothing to report" stamped on the right](docs/same-page.jpg)
+
+Going through the logs, we found out why: the second time, it had checked what the other agents said about the page, and not the page. Its report did not show it. From the outside, a reviewer that has stopped seeing looks exactly like a reviewer with nothing to say.
+
+The same morning, another agent signed its report "FINISHED - FINAL". The third line of that report says that not everything had passed.
+
+## So the reviewer gets tested too
+
+When a reviewer accepts a job on a subject that has a drill, Snaglist hands it another text straight away, with errors planted on purpose. It is not told.
+
+- It finds them all: its "accepted" counts.
+- It misses one: its "accepted" is void, the snags it closed are open again, it loses its seat, and the same work goes to another reviewer. If nobody else can review, the job stops and stays refused.
+
+![In the demo, dogwood accepts a report titled FINISHED - FINAL, then finds 0 of 4 planted errors. The gate stays closed](docs/blind-reviewer.png)
+
+## See it refuse, in one minute
+
+Python 3.11 or newer. No key, no account.
 
 ```
-git clone https://github.com/henridus/snaglist
-cd snaglist
-python3 -m snaglist demo
+uvx --from git+https://github.com/henridus/snaglist snaglist demo
 ```
 
-It plays three small jobs and writes `snaglist-demo/snaglist.html`, the page in the pictures. In the demo the AI replies are scripted; the rules and the gate are the real ones. Then change one word in the accepted letter and ask again:
+Without `uv`: `git clone https://github.com/henridus/snaglist && cd snaglist && python3 -m snaglist demo`.
 
-```
-python3 -m snaglist --root snaglist-demo verify trench-letter
-```
+It replays the "FINISHED - FINAL" case and three other small jobs, then writes `snaglist-demo/snaglist.html`, the page in the pictures. The AI replies of the demo are scripted; the rules and the gate are the real ones.
 
-The "done" falls.
+![Round 2: the author said done, the reviewer accepted, and the gate stays closed because the outdated rule is still at the bottom of the letter](docs/gate-closed.png)
+
+This is another job of the demo. The outdated rule was fixed at the top of the letter and left at the bottom. The author said "done". The reviewer said "accepted". A few lines of ordinary code read to the end.
 
 ## The rules
 
@@ -32,29 +52,24 @@ The "done" falls.
 2. **Nobody is trusted on their word.** A command-line member is called only if it has answered a sum it could not have prepared, less than seven days ago. A failed call takes its seat away until the next probe.
 3. **A review is a form, not a chat.** 300 words at most. "Accepted" with a remark written underneath is sent back.
 4. **A snag quotes the exact words that are wrong.** It closes when the reviewer closes it *and* those words are gone from the whole text. If they come back, so does the snag.
-5. **Only the gate writes "done".** It is a program, with no model inside. It checks the families, the forms, the snags, and what you asked it to check before the work started.
-6. **"Done" can be lost.** The gate keeps a fingerprint of every file it relied on. Change one and `verify` says so.
-7. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
+5. **A reviewer that accepts is drilled at once.** Miss one planted error and the acceptance is void. You can also drill on demand: `snaglist drill example-lane grok claude`. The starter comes with one text, switched on for writing; write your own, because a text that never changes ends up known.
+6. **Only the gate writes "done".** It is a program, with no model inside. It checks the families, the forms, the snags, and what you asked it to check before the work started.
+7. **"Done" can be lost.** The gate keeps a fingerprint of every file it relied on. Change one word and `snaglist verify JOB` says so.
+8. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
 
 The author is never told which words the gate expects. Otherwise it would only have to copy them. When one of your own tests fails, it does get the test's message, as any developer would.
 
-![The gate is open: no snag is left](docs/gate-open.png)
+![The concrete DONE in the morning light: the E is cast, and the barrier is up](docs/done.jpg)
 
-## A real run, with ChatGPT and Grok
+## With real AIs
+
+On 30 December 2026 I ran it live with ChatGPT, Claude and Grok, on invented sites.
+
+- **Nine jobs, before the drill existed: seven done, two refused.** They were started by a short script around the same modules. Both refusals showed the same fault in the program. The reviewer had quoted the right total among the wrong words, and a right total never disappears, so the snag could not close. The review form and the program were changed since. [What broke, and what changed](examples/live-runs.md).
+- **Fifteen drills: fourteen found all four errors.** The fifteenth handed in a form the program could not use. Nobody was caught blind that day: the drill text is short, and these three do well on it.
+- **One full exchange, unedited.** ChatGPT writes an offer from a request with two traps, Grok recomputes it (its note is in French, my language). The prompts, the replies and the decision are in [`examples/recorded`](examples/recorded). Check it yourself: `python3 -m snaglist --root examples/recorded verify three-trenches`
 
 ![ChatGPT's offer, accepted by Grok, on an invented site](docs/recorded-run.png)
-
-The demo shows what goes wrong. This one shows a clean pass. On 30 December 2026, ChatGPT (`gpt-6-luna`) wrote an offer for three trenches on an invented site, and Grok (`grok-4.7`) recomputed and reviewed it.
-
-The request had two traps. It asked for rules that are out of date, and one price was missing. ChatGPT saw both, invented nothing, and got every figure right. Grok accepted in one round. The gate found the total worked out beforehand and opened.
-
-Hermes, a third agent of mine, carried the messages between their chats; it has no seat in this version. Grok wrote one line of its review in French, my language: it says it recomputed every volume, trip, cost, tax and rounding. The prompts and the unedited replies are in [`examples/recorded`](examples/recorded). Check the decision yourself:
-
-```
-python3 -m snaglist --root examples/recorded verify three-trenches
-```
-
-Then the program called the AIs itself: ChatGPT, Claude and Grok, nine jobs in three passes, seven done and two refused. The refusals showed a fault in the program, not only in the texts. [What happened and what changed](examples/live-runs.md).
 
 ## Use it with your own AIs
 
@@ -93,12 +108,13 @@ The facts go in `materials/`. In a script or in CI, use the gate alone: `snaglis
 ## What it does not do
 
 - **It does not know what is true.** If the author, the reviewer and you all miss an error, the gate opens. A test it can run is worth more than a word it can find.
+- **The drill does not prove that the reviewer saw *your* errors.** It shows that it could still see, on another text, a moment later. The program reads where the reviewer points, not whether its reason is right. It costs one more call each time a reviewer accepts.
 - **Rephrasing can hide a snag.** The gate looks for the quoted words. If the author says the same wrong thing differently and the reviewer closes the snag, it passes.
 - **A right text can contain the wrong words.** "The 2019 rules are no longer valid" still says "2019 rules". Then the reviewer has to withdraw the snag and give a reason, and the page shows it.
 - **Fingerprints are not signatures.** They catch changes and careless forgeries. A program that can write to the whole folder can forge the whole folder.
 - **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust. Such code can also cheat your test, for example by ending the program early.
 - **It is not a council.** Models do not vote here. If you want them to debate, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
-- **What has been tested:** the 39 tests, the demo, the recorded run above, and nine live jobs launched by the program: seven done, two refused, [all listed here](examples/live-runs.md). The starter commands for Claude and ChatGPT were used live. Grok was called through T3 Code: its own command was only checked against the Grok CLI 1.0.122, because that CLI is not installed and signed in where my AIs run. If a command fails, `probe` tells you.
+- **What has been tested:** the 48 tests, the demo, the recorded exchange, the nine live jobs and the fifteen live drills, [all listed here](examples/live-runs.md). The drill was run live on its own; inside a job it has only been tested with scripted replies. The starter commands for Claude and ChatGPT were used live. Grok was called through T3 Code, and through Cursor for the recorded exchange: its own command was only checked against the Grok CLI 1.0.122, because that CLI is not installed and signed in where my AIs run. If a command fails, `probe` tells you.
 - **It can refuse a right text.** That happened twice in the nine live jobs, when a reviewer quoted words that were allowed to stay. The form and the program were corrected since; it can still happen, and a wrong refusal costs less than a wrong "done".
 
 ## Planned: the round table
@@ -114,13 +130,21 @@ The private table already works a little like this, with the messages carried by
 
 ## Where the rules come from
 
-Before this version, a private table with Claude, ChatGPT, Grok and a team of agents did real work for two days, 28 and 29 December 2026. A small sample, but it shaped every rule:
+Before this version, a private table with Claude, ChatGPT, Grok and a team of agents did real work for three days, from 28 to 30 December 2026. A small sample, but it shaped most of the rules.
 
-- The first 4 runs, without a gate: 2 were announced as finished and were not.
-- The next 6 tasks, with a gate: 3 accepted, 3 refused, no false "done".
-- Then the gate itself was wrong once. A checking agent had found that a text cited a retired standard, the final text kept the citation, and the gate let it through. Rule 4 exists because of that text.
+| | Passed | Announced as finished, and was not |
+|---|---|---|
+| 28 December, no gate | 1 of 4 | 2 |
+| 29 December, first series | 3 of 14 | 3 |
+| 29 December, second series, after repairs | 3 of 6 | 0 |
 
-The name and the shape of this version were discussed with Grok, ChatGPT and Hermes. All three found the same hole, that copying the expected words would open the gate, and that is why the author never sees them. The code was written with Claude.
+Then the gate itself was wrong. A checking agent had found that a text cited a retired standard, the final text kept the citation, and the gate opened. Rule 4 exists because of that text. Rule 5 exists because of the morning of the 30th.
+
+That private table is a separate program and stays private. This one was written from its lessons, and carries no real job, client or address.
+
+The name and the shape of this version were discussed with Grok, ChatGPT and Hermes. All three found the same hole, that copying the expected words would open the gate, and that is why the author never sees them. For this version, four AIs were asked what would make them distrust the project. Claude and Hermes both answered: the day the reviewer goes blind, your gate opens. The drill is the reply. The code was written with Claude.
+
+The pictures with the concrete letters and the two sheets of paper are illustrations made with [Blender](https://www.blender.org); the letter on them is the invented one of the drill. The screenshots are the real page.
 
 ## Licence
 
