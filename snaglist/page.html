@@ -25,10 +25,10 @@ nav button[aria-pressed=true]{background:var(--ink);color:#fff}
 .top{display:grid;grid-template-columns:1fr 422px;gap:40px;align-items:center;padding:14px 0 22px}
 .ask{margin-top:12px;font-size:20px;max-width:56ch;color:var(--soft)}
 .plan{width:100%;display:block}
-.plan text{font:600 17px Barlow,sans-serif;fill:var(--ink)}
+.plan text{font:600 17px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--concrete);stroke-width:5px}
 .plan .fam{font-weight:400;font-size:14px;fill:var(--soft)}
 .rounds{display:flex;gap:4px;margin-left:332px}
-.why li::first-letter,.snag p::first-letter{text-transform:uppercase}
+.why li::first-letter,.snag p::first-letter,.voice p::first-letter{text-transform:uppercase}
 .why li{display:block}
 .rounds button{padding:8px 18px;border-radius:6px 6px 0 0;background:var(--kerb)}
 .rounds button[aria-pressed=true]{background:var(--sheet);font-weight:600}
@@ -62,6 +62,18 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:600}
 .drill .marks{display:flex;gap:14px;justify-content:center}
 .drill i{width:46px;height:46px;border-radius:50%;border:3px dashed #8d9a9d}
 .drill i.hit{border:7px solid var(--paint)}
+.course{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 26px;gap:3px}
+.course li{flex:1 1 118px;background:var(--kerb);padding:9px 12px 10px;line-height:1.2;font-weight:600}
+.course li span{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.course li.gone{background:var(--ink);color:#fff}.course li.gone span{color:#c3cccd}
+.course li.gate-step.gone{background:var(--paint-deep)}.course li.gate-step.gone span{color:#fff}
+.voices{margin:0 0 30px}.voices h3{font-size:26px}.voices>.words{color:var(--soft);margin:2px 0 12px}
+.voices .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px}
+.voice{background:var(--sheet);padding:16px 20px 18px}
+.voice b{font-size:20px}.voice .v{float:right;font-weight:600;color:var(--chalk)}.voice .v.wait{color:var(--paint-deep)}
+.voice .v s{font-weight:400;color:var(--soft);margin-right:6px}
+.voice .hold{margin-top:10px;padding-left:12px;border-left:4px solid var(--paint)}
+.verdict{background:var(--ink);color:#fff;padding:16px 20px;margin-top:3px}.verdict b{font-size:20px}
 .score{margin:44px 0 60px;overflow-x:auto}
 table{border-collapse:collapse;margin-top:12px;min-width:560px}
 th,td{text-align:left;padding:7px 34px 7px 0;border-bottom:1px solid var(--kerb);font-variant-numeric:tabular-nums}
@@ -90,19 +102,42 @@ const left = s => s.state === "open" || s.state === "still there";
 function plan(r) {
   const names = Object.keys(D.members), s = svg("svg", { viewBox: "-46 0 422 210", class: "plan", role: "img", "aria-label": r ? `${r.author} did the work, ${r.reviewer} reviewed it` : "The table" });
   s.append(svg("ellipse", { cx: 165, cy: 104, rx: 74, ry: 46, fill: "#b4bcbb" }));
-  const at = names.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / names.length; return [165 + 112 * Math.cos(a), 104 + 70 * Math.sin(a)]; });
+  const at = names.map((_, i) => { const a = (names.length > 3 ? Math.PI / names.length : 0) - Math.PI / 2 + i * 2 * Math.PI / names.length; return [165 + 112 * Math.cos(a), 104 + 70 * Math.sin(a)]; });
   if (r && names.includes(r.author) && names.includes(r.reviewer)) {
     const [a, b] = [at[names.indexOf(r.author)], at[names.indexOf(r.reviewer)]];
     s.append(svg("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#1f2a2e", "stroke-width": 2.5 }));
   }
   names.forEach((n, i) => {
-    const [x, y] = at[i], role = r && (n === r.author ? "does" : n === r.reviewer ? "reviews" : "");
+    const [x, y] = at[i], role = (r && (n === r.author ? "does" : n === r.reviewer ? "reviews" : "")) || (n === D.lead ? "leads" : "");
     s.append(svg("circle", { cx: x, cy: y, r: 13, fill: role ? "#1f2a2e" : "#d5dad9", stroke: "#1f2a2e", "stroke-width": 2 }));
     const right = x >= 164, lx = right ? x + 19 : x - 19, anchor = right ? "start" : "end";
     s.append(svg("text", { x: lx, y: y - 1, "text-anchor": anchor }, n));
     s.append(svg("text", { x: lx, y: y + 15, "text-anchor": anchor, class: "fam" }, role || (D.members[n].ok ? "free" : "not proven")));
   });
   return s;
+}
+
+function course(j, r, ok) {
+  if (!j.course) return null;
+  const last = j.course.findIndex(s => s.by.join() === (ok ? "gate" : "reviewer"));
+  return el("ol", "course", ...j.course.map((s, i) => el("li", (i <= last && s.played ? "gone" : "") + (s.by.join() === "gate" ? " gate-step" : ""), s.title, el("span", "", s.by.join(", ")))));
+}
+
+function voices(j) {
+  const c = j.council;
+  if (!c) return null;
+  const mark = o => { const a = o.first.verdict, b = o.last.verdict; return el("span", b === "GO" ? "v" : "v wait", a !== b ? el("s", "", a === "GO" ? "go" : "rethink") : null, b === "GO" ? "go" : "rethink"); };
+  const split = new Set(c.opinions.map(o => o.first.verdict)).size > 1;
+  return el("section", "voices", el("h3", "", "Before the work"),
+    el("p", "words", `Each member answered alone.${split ? " They disagreed, so each read the others without names, and the lead decided." : ""} A reservation becomes a snag, and the gate waits for it.`),
+    el("div", "row", ...c.opinions.map(o => el("div", "voice", mark(o), el("b", "", o.by), el("p", "", o.last.position), ...o.last.reservations.map(x => el("p", "hold", x))))),
+    el("p", "verdict", el("b", "", c.decision.by ? `${c.decision.by} leads, and says ${c.decision.decision.toLowerCase()}: ` : `${c.decision.decision === "GO" ? "Go" : "Stop"}. `), c.decision.because + (/^none/i.test(c.decision.dissent) ? "" : `. Dissent: ${c.decision.dissent}`)));
+}
+
+function nightly() {
+  if (!D.night.length) return null;
+  return el("section", "score", el("h3", "", "Night check"), el("p", "", D.night[0]),
+    el("ul", "all", ...D.night.filter(x => x.startsWith("- ")).map(x => el("li", x.startsWith("- NO") ? "no" : "", x.replace(/^- (ok|NO): /, "").replace(/: (must be|still) (\w+)$/, (_, a, b) => a === "must be" ? `: ${b}, as it must be` : `: still ${b}`)))));
 }
 
 function barrier() {
@@ -167,7 +202,8 @@ function draw() {
   document.getElementById("jobs").replaceChildren(...D.jobs.map((x, i) => pick(x.title, i === job, () => { job = i; round = -1; draw(); })));
   if (!j) return main.replaceChildren(el("p", "ask", "No job yet. Add one in jobs/, then run: snaglist run NAME"));
   const n = round < 0 ? j.rounds.length - 1 : round, r = j.rounds[n];
-  const top = el("section", "top", el("div", "", el("h2", "", j.title), el("p", "ask", j.ask)), plan(r));
+  const top = el("section", "top", el("div", "", el("h2", "", j.title), el("p", "ask", j.ask),
+    j.taken_by ? el("p", "ask", `${j.taken_by} gave it to the team “${D.teams[j.subject].name}”.`) : null), plan(r));
   if (!r) return main.replaceChildren(top, el("p", "", "Not started. Run: snaglist run " + j.id));
   const g = r.gate, ok = g && g.state === "done", no = g ? g.checks.filter(c => !c.ok) : [];
   const rounds = el("div", "rounds", ...j.rounds.map((_, i) => pick("Round " + (i + 1), i === n, () => { round = i; draw(); })));
@@ -178,7 +214,7 @@ function draw() {
   if (ok) requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.add("open")));
   const all = el("details", "", el("summary", "", `All ${g ? g.checks.length : 0} checks`), el("ul", "all", ...(g ? g.checks : []).map(c => el("li", c.ok ? "" : "no", c.what + (c.ok ? ": yes" : ": no")))));
   const side = snagList(r); side.append(el("p", "words", `${r.reviewer} checked: ${r.checked}`), all);
-  main.replaceChildren(top, rounds, gate, ...(r.drill ? [drill(r)] : []), el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), scores());
+  main.replaceChildren(...[top, course(j, r, ok), voices(j), rounds, gate, r.drill ? drill(r) : null, el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), nightly(), scores()].filter(Boolean));
 }
 
 function scores() {

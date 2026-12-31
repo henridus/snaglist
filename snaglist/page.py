@@ -18,7 +18,7 @@ def data(root):
     out["teams"] = {n: {"name": x.get("team", n), **{k: x.get(k, []) for k in ("does", "reviews", "consult")}} for n, x in s.items()}
     night = Path(root) / "NIGHT.md"
     out["night"] = night.read_text("utf-8").splitlines() if night.is_file() else []
-    for j in jobs.every(root):
+    for j in sorted(jobs.every(root), key=lambda j: not council.load(j)):  # the jobs that used the whole table come first
         c = course.load(root, j.spec["course"]) if j.spec.get("course") else None
         done, rounds = j.reviewed(), []
         for n, work, r, _ in done:
@@ -32,7 +32,9 @@ def data(root):
             rounds[-1]["gate"] = j.gate()
         out["jobs"].append({"id": j.id, "title": j.spec["title"], "ask": j.spec["ask"], "file": j.spec["deliverable"],
                             "taken_by": j.spec.get("taken_by", ""), "subject": j.spec["subject"], "council": council.load(j),
-                            "course": c and [{"title": x["title"], "by": x["by"]} for x in c["steps"]],
+                            "course": c and [{"title": x["title"], "by": x["by"], "played": x["by"] in (["reviewer"], ["gate"])
+                                                   or ("team" in x["by"] and not x["looks"]) or (x["by"] == ["lead"] and bool(council.load(j)))}
+                                                  for x in c["steps"]],
                             "rounds": rounds, "max": j.max_rounds})
     return out
 
