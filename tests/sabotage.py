@@ -28,6 +28,10 @@ BUGS = [
      'add("The review follows the form", True,'),
     ("R1", "a job that nobody reviewed is done", "gate.py", 'add("There is a reviewed work", False,', 'add("There is a reviewed work", True,'),
     ("R2", "a member that has never answered is trusted", "table.py", 'return False, "never probed"', 'return True, "never probed"'),
+    ("R13", "a reservation given before the work is forgotten", "job.py", "[*rounds, *extra], council.reservations(self))", "[*rounds, *extra], [])"),
+    ("R14", "the lead gives itself the work", "table.py", "if lead in does:", "if False:"),
+    ("R15", "a course may end without a review", "course.py", 'for guard in ("reviewer", "gate"):', 'for guard in ("gate",):'),
+    ("R16", "the night check calls everything good", "night.py", "bad = [c for c in checks if not c[1]]", "bad = []"),
 ]
 
 

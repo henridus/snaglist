@@ -1,0 +1,25 @@
+note = "Trap jobs for the night check. Every answer is written in advance. Each job says in `expect` what the gate must do."
+
+[members.alder]
+family = "company A"
+inbox = "replies"
+scripted = true
+
+[members.birch]
+family = "company B"
+inbox = "replies"
+scripted = true
+
+[members.cedar]
+family = "company C"
+inbox = "replies"
+scripted = true
+
+[subjects.note]
+does = ["alder"]
+reviews = ["birch"]
+
+[subjects.drilled]
+does = ["alder"]
+reviews = ["birch", "cedar"]
+drill = "small-note"

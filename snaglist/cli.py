@@ -4,10 +4,11 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, drill, gate, job as jobs, page, runner, score, table
+from . import __version__, course, drill, gate, job as jobs, lead, night, page, runner, score, table
 from .members import CallFailed, Waiting
 
 HERE = Path(__file__).resolve().parent
+DEMO_ASK = "Write the page that answers: will a soakaway work in my garden? Use only our own sites."
 
 
 def main(argv=None):
@@ -19,11 +20,19 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--root", default=".", help="folder holding table.toml and jobs/ (default: here)")
     sub = p.add_subparsers(dest="do", required=True, metavar="COMMAND")
-    c = sub.add_parser("demo", help="play four jobs with scripted members: no key, no network")
+    c = sub.add_parser("demo", help="play five jobs with scripted members: no key, no network")
     c.add_argument("folder", nargs="?", default="snaglist-demo")
     c = sub.add_parser("init", help="write a starter table.toml and one job")
     c = sub.add_parser("probe", help="check which members really answer")
     c.add_argument("members", nargs="*")
+    c = sub.add_parser("take", help="give a request to the lead, who picks the team and the course")
+    c.add_argument("request", help="your exact words")
+    c.add_argument("--with", dest="files", nargs="+", default=[], metavar="FILE", help="the facts the team may use")
+    c.add_argument("--must", action="append", default=[], metavar="TEXT", help="words the result has to contain; the author is never told")
+    c.add_argument("--run", action="store_true", help="start the work straight away")
+    sub.add_parser("courses", help="list the courses, and refuse one that can end without a review and the gate")
+    c = sub.add_parser("night", help="replay the traps and recheck every done; exit code 1 if something slips through")
+    c.add_argument("--live", action="store_true", help="also hand planted errors to the real reviewers")
     c = sub.add_parser("who", help="say who would do and who would review a subject")
     c.add_argument("subject")
     for name, text in (("run", "work, review, gate, until it opens or the rounds run out"),
@@ -47,10 +56,13 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         return globals()["do_" + a.do](a, Path(a.root))
+    except runner.Stopped as e:
+        print(f"stopped. {e}. It is for a person to decide")
+        return 1
     except Waiting as e:
         print(f"waiting. {e}")
         return 3
-    except (table.TableError, jobs.JobError, CallFailed, FileExistsError) as e:
+    except (table.TableError, jobs.JobError, CallFailed, FileExistsError, course.CourseError) as e:
         print(f"snaglist: {e}", file=sys.stderr)
         return 2
 
@@ -69,9 +81,15 @@ def do_demo(a, root):
     print("Scripted demo: the replies were written in advance, no AI is called. The gate is the real one.\n")
     for name in t["members"]:
         runner.probe(root, t, name)
+    print(f'snaglist take "{DEMO_ASK}" --with soakaways.md --must "26 hours" --run\n')
+    do_take(argparse.Namespace(request=DEMO_ASK, files=[root / "soakaways.md"], must=["26 hours"], run=True), root)
+    print()
     for j in jobs.every(root):
-        runner.run(root, t, j, allow_run=True)
-        print()
+        if not j.gate():
+            runner.run(root, t, j, allow_run=True)
+            print()
+    print("snaglist night\n")
+    print("\n".join(night.run(root)[0]) + "\n")
     out = page.write(root)
     print(score.table(score.tally(root)))
     print(f"\nOpen {out.resolve()} in a browser.\nThen change one word in "
@@ -99,9 +117,38 @@ def do_probe(a, root):
     return 1 if bad else 0
 
 
+def do_take(a, root):
+    t = table.load(root)
+    j, missing = lead.take(root, t, a.request, a.files, a.must, lambda *x: runner.call(root, t, *x))
+    if missing:
+        print(f"{t['lead']} does not start it. Missing: {missing}")
+        return 1
+    print(f"{t['lead']} gives it to {t['subjects'][j.spec['subject']].get('team', j.spec['subject'])}: jobs/{j.id}"
+          + (f", course {j.spec['course']}" if j.spec.get("course") else ""))
+    if not a.run:
+        print(f"Add what must be true to jobs/{j.id}/job.toml, then: snaglist run {j.id}")
+        return 0
+    return 0 if runner.run(root, t, j)["state"] == "done" else 1
+
+
+def do_courses(a, root):
+    found = course.every(root)
+    for c in found:
+        print(f"{c['id']}: {c['name']}\n  " + " > ".join(f"{s['title']} ({', '.join(s['by'])})" for s in c["steps"]))
+    print(f"{len(found)} courses, none can end without a review and the gate" if found else "no course in courses/")
+    return 0
+
+
+def do_night(a, root):
+    lines, good = night.run(root, a.live)
+    print("\n".join(lines))
+    return 0 if good else 1
+
+
 def do_who(a, root):
     author, reviewer = table.seat(root, table.load(root), a.subject)
-    print(f"{author} does, {reviewer} reviews")
+    s = table.load(root)["subjects"][a.subject]
+    print(f"{author} does, {reviewer} reviews" + (f", after the opinions of {', '.join(s['consult'])}" if s.get("consult") else ""))
     return 0
 
 

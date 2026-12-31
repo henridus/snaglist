@@ -1,10 +1,14 @@
 """Runs a job: work, review, gate, and again until the gate opens or the rounds run out."""
 import re
 
-from . import drill, gate, review
+from . import council, course, drill, gate, review
 from .job import sha
 from .members import CallFailed, ask
 from .table import TableError, question, record, seat, standing, stamp
+
+
+class Stopped(ValueError):
+    """The lead said no, or could not decide. A person takes over."""
 
 
 def fence(name, text):
@@ -26,6 +30,10 @@ def hint(check):
     return f"The gate refused: {check['detail']}"
 
 
+def steps(job):
+    return course.load(job.root, job.spec["course"]) if job.spec.get("course") else None
+
+
 def work_prompt(job, n):
     text = f"""You are doing a piece of work. Someone from a rival AI company will review it, then a program will check it.
 Write the complete file {job.spec['deliverable']}, and nothing else: no comment before or after, no code fence around it.
@@ -33,6 +41,12 @@ Use only the material below. If something you need is missing, say so in the fil
 After the file, add one last line: "Claim: done", or "Claim: not done, because ...".
 
 {brief(job)}"""
+    if steps(job):
+        text += "\n" + fence("how this kind of work is done here", course.write_step(steps(job)))
+    asked = council.reservations(job)
+    if n == 1 and asked:
+        text += "\nBefore you start, other members said this must be settled in the file:\n"
+        text += "".join(f"- {s['id']}: {s['problem']}\n" for s in asked)
     if n > 1:
         left = [s for s in job.ledger() if s["state"] in ("open", "still there")]
         text += "\n" + fence("your previous version", job.work_path(n - 1).read_text("utf-8"))
@@ -52,9 +66,11 @@ If there is any snag, the verdict is SNAGS. A snag you noticed and did not write
 
 {brief(job)}
 {fence('the work, ' + job.spec['deliverable'], job.work_path(n).read_text('utf-8'))}"""
-    earlier = [s for s in review.ledger([(w, r) for i, w, r, _ in job.reviewed() if i < n])]
+    if steps(job) and course.review_step(steps(job)):
+        text += "\n" + fence("what a review looks at here", course.review_step(steps(job)))
+    earlier = job.ledger(before=n)
     if earlier:
-        text += "\nSnags raised so far. Search the whole work for each one before you close it:\n"
+        text += "\nSnags raised so far, some before the work was written. Search the whole work for each one before you close it:\n"
         text += "".join(f"- {s['id']} ({s['state']}): {s['problem']}" +
                         (f" (it said: \"{s['quote']}\")" if s["quote"] else "") + "\n" for s in earlier)
     text += f"\nAnswer with this form only, {review.MAX_WORDS} words at most. If there is no snag, write \"- none\" under Snags:\n\n{review.FORM}\n"
@@ -110,9 +126,14 @@ def run(root, table, job, allow_run=False, say=print):
     subject = job.spec["subject"]
     planted = table["subjects"].get(subject, {}).get("drill")
     planted = drill.Drill(root, planted) if planted else None
-    first = job.record(1)
+    first, consult = job.record(1), table["subjects"].get(subject, {}).get("consult")
     author, reviewer = (first["author"], first["reviewer"]) if first else seat(root, table, subject)
+    steps(job)  # a course that can end unchecked stops here, before anyone is called
     say(f"{job.id}: {author} does, {reviewer} reviews")
+    if consult and not first:
+        c = council.load(job) or council.hold(job, table, brief(job), lambda *a: call(root, table, *a), say)
+        if c["decision"]["decision"] != "GO":
+            raise Stopped(f"{job.id} does not start: {c['decision']['because']}")
     n = 0
     while n < job.max_rounds + sum(blind(job, i) for i in range(1, n + 1)):  # a blind review costs the author nothing
         n += 1
@@ -125,7 +146,8 @@ def run(root, table, job, allow_run=False, say=print):
             else:
                 work, claim = split_claim(call(root, table, author, f"{job.id}-{n}-work", work_prompt(job, n)))
             job.save(n, author=author, author_family=table["members"][author]["family"], reviewer=reviewer,
-                     reviewer_family=table["members"][reviewer]["family"], claim=claim, worked_at=stamp())
+                     reviewer_family=table["members"][reviewer]["family"], claim=claim, worked_at=stamp(),
+                     consulted=bool(consult))
             job.work_path(n).write_text(work, "utf-8")
         reviewer, claimed = job.record(n)["reviewer"], job.record(n).get("claim", "")
         if any(m not in table["members"] for m in (author, reviewer)):
@@ -148,6 +170,8 @@ def run(root, table, job, allow_run=False, say=print):
                 if not c["ok"]:
                     say(f"    {c['detail']}")
             if g["state"] == "done":
+                for title, who in course.after_gate(steps(job)) if steps(job) else []:
+                    say(f"  still to do: {title}, by the {who}")
                 break
     return job.gate()
 
@@ -159,7 +183,7 @@ def blind(job, n):
 
 def review_once(root, table, job, n, reviewer):
     """One chance to hand in a readable form. After that the bad form stands, and the gate refuses it."""
-    known = {s["id"] for s in review.ledger([(w, r) for _, w, r, _ in job.reviewed()])}
+    known = {s["id"] for s in job.ledger()}
     work, sent_back = job.work_path(n).read_text("utf-8"), []
     for attempt in ("review", "review-again"):
         reply = call(root, table, reviewer, f"{job.id}-{n}-{attempt}", review_prompt(job, n, sent_back))
@@ -174,7 +198,6 @@ def review_once(root, table, job, n, reviewer):
 
 def stuck(job, n, work, r):
     """Snags closed in this review although their words are still there. Asked once; the gate decides either way."""
-    before = [(w, old) for i, w, old, _ in job.reviewed() if i < n]
     return [f"{s['id']} is closed, but the work still says \"{s['quote']}\". If these words are wrong, leave {s['id']} "
             f"out of Closed. If they are right as they stand, move it to Withdrawn and say why"
-            for s in review.ledger([*before, (work, r)]) if s["state"] == "still there" and s["id"] in r["closed"]]
+            for s in job.ledger(n, [(work, r)]) if s["state"] == "still there" and s["id"] in r["closed"]]

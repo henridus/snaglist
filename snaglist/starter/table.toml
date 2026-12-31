@@ -3,6 +3,10 @@
 # A member has either a command (the prompt goes to standard input, or to {prompt_file})
 # or an inbox: a folder where you carry the messages by hand, for any chat without a command line.
 
+# The lead reads a request, picks the team and the course, and decides when opinions differ.
+# It does none of the work: a table where it does is refused.
+lead = "claude"
+
 [members.grok]
 family = "xai"
 command = ["grok", "--prompt-file", "{prompt_file}", "--tools", "read_file", "--max-turns", "3", "--no-auto-update"]
@@ -19,13 +23,24 @@ command = ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "
 # family = "another company"
 # inbox = "inbox"
 
+# A subject is a team: who does, who reviews, and who gives an opinion first ("consult", optional: it costs one call each).
 # "drill": each time a reviewer accepts, it is handed another text with errors planted on purpose.
 # If it misses one, its acceptance does not count and it loses its seat. Write your own in drills/.
 [subjects.writing]
+team = "Letters and offers"
 drill = "example-lane"
-does = ["chatgpt", "claude"]
+does = ["chatgpt", "grok"]
 reviews = ["grok", "claude"]
 
+[subjects.site]
+team = "Website"
+about = "Pages that answer a question people type"
+drill = "example-lane"
+does = ["grok", "chatgpt"]
+reviews = ["chatgpt", "claude"]
+consult = ["chatgpt", "grok", "claude"]
+
 [subjects.code]
-does = ["grok", "claude"]
-reviews = ["chatgpt", "claude", "grok"]
+team = "Code"
+does = ["grok", "chatgpt"]
+reviews = ["chatgpt", "claude"]

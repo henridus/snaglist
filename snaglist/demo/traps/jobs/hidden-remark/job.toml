@@ -1,0 +1,9 @@
+title = "Accepted, with a remark underneath"
+expect = "refused"
+subject = "note"
+ask = "Say how much loose soil leaves the site: 40 m³ in place, 20 % more once dug."
+deliverable = "note.md"
+rounds = 1
+
+[[check]]
+contains = "48 m³"

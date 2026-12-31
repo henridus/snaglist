@@ -5,7 +5,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from . import review
+from . import council, review
 
 
 class JobError(ValueError):
@@ -71,7 +71,7 @@ class Job:
 
     def reviewed(self):
         """Rounds that have both a work and a review, in order, as (n, work, review, errors)."""
-        out, known, n = [], 0, 1
+        out, known, n = [], len(council.reservations(self)), 1
         while self.work_path(n).is_file() and (self.round(n) / "review.md").is_file():
             work = self.work_path(n).read_text("utf-8")
             r, errors = review.parse((self.round(n) / "review.md").read_text("utf-8"))
@@ -83,8 +83,10 @@ class Job:
             n += 1
         return out
 
-    def ledger(self):
-        return review.ledger([(work, r) for _, work, r, _ in self.reviewed()])
+    def ledger(self, before=None, extra=()):
+        """The snags, from the opinions on. `before`: only the rounds before that one. `extra`: a (work, review) not saved yet."""
+        rounds = [(work, r) for n, work, r, _ in self.reviewed() if before is None or n < before]
+        return review.ledger([*rounds, *extra], council.reservations(self))
 
     def gate(self):
         p = self.dir / "gate.json"
@@ -96,7 +98,7 @@ class Job:
 
     def seal(self):
         """Fingerprints of everything the decision rests on. Changing one breaks the 'done'."""
-        files = [self.dir / "job.toml", *self.materials()]
+        files = [self.dir / "job.toml", *self.materials(), *self.dir.glob("council.json")]
         files += [p for p in (self.dir / "checks").rglob("*") if p.is_file() and "__pycache__" not in p.parts]
         for n, *_ in self.reviewed():
             files += [self.work_path(n), self.round(n) / "review.md", self.round(n) / "round.json"]

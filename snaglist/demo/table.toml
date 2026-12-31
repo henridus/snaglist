@@ -1,4 +1,5 @@
 note = "Scripted demo with invented members. The replies were written in advance to show the rules; no AI was called."
+lead = "elm"
 
 [members.birch]
 family = "company B"
@@ -20,19 +21,36 @@ family = "company D"
 inbox = "replies"
 scripted = true
 
+[members.elm]
+family = "company E"
+inbox = "replies"
+scripted = true
+
+[subjects.site]
+team = "Website"
+about = "Pages that answer a question people type"
+does = ["birch"]
+reviews = ["cedar"]
+consult = ["alder", "cedar", "dogwood"]
+drill = "example-lane"
+
 [subjects.writing]
+team = "Letters"
 does = ["alder"]
 reviews = ["birch", "cedar"]
 
 [subjects.code]
+team = "Code"
 does = ["birch"]
 reviews = ["cedar", "alder"]
 
 [subjects.notice]
+team = "Notices"
 does = ["cedar"]
 reviews = ["birch"]
 
 [subjects.report]
+team = "Reports"
 does = ["birch"]
 reviews = ["dogwood", "alder"]
 drill = "example-lane"

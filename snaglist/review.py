@@ -109,12 +109,13 @@ def fits(review, work, known):
     return errors + [f"{n} was never raised" for n in [*review["closed"], *review["withdrawn"]] if n not in known]
 
 
-def ledger(rounds):
+def ledger(rounds, first=()):
     """Replays every round. `rounds` is a list of (work, review). Nothing is taken from a saved status.
+    `first` holds the snags raised before the work, by the opinions.
 
     A snag with a quote closes only when the reviewer closes it AND the quoted words are gone.
     """
-    snags = {}
+    snags = {s["id"]: dict(s) for s in first}
     for i, (work, r) in enumerate(rounds, 1):
         for n in r["closed"]:
             if n in snags and snags[n]["state"] != "withdrawn":

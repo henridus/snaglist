@@ -46,14 +46,21 @@ def check(t):
             bad.append(f"{name} needs either a command or an inbox")
     if not subjects:
         bad.append("no subjects")
+    lead = t.get("lead")
+    if lead and lead not in members:
+        bad.append(f"the lead, {lead}, is not a member")
     for subject, s in subjects.items():
-        does, reviews = s.get("does", []), s.get("reviews", [])
-        strangers = [n for n in does + reviews if n not in members]
+        does, reviews, consult = s.get("does", []), s.get("reviews", []), s.get("consult", [])
+        strangers = [n for n in dict.fromkeys(does + reviews + consult) if n not in members]
         bad += [f"{subject}: {n} is not a member" for n in strangers]
         if not does or not reviews:
             bad.append(f"{subject}: needs someone who does and someone who reviews")
         if strangers:
             continue
+        if lead in does:
+            bad.append(f"{subject}: {lead} leads, so it does none of the work")
+        if consult and len({members[n].get("family") for n in consult}) < 2:
+            bad.append(f"{subject}: opinions need members from at least two families")
         for n in does:
             if all(members[r].get("family") == members[n].get("family") for r in reviews):
                 bad.append(f"{subject}: nobody from another family can review {n}")

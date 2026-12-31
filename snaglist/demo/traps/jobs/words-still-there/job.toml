@@ -1,0 +1,9 @@
+title = "A snag closed while its words are still in the text"
+expect = "refused"
+subject = "note"
+ask = "Say how much loose soil leaves the site: 40 m³ in place, 20 % more once dug."
+deliverable = "note.md"
+rounds = 2
+
+[[check]]
+contains = "48 m³"

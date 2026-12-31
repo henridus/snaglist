@@ -16,6 +16,10 @@ Read this table, not a longer text. Each rule is held by a test; the test says w
 | R10 | Every text is opened as utf-8, or Windows breaks it | `test_R10_every_text_is_opened_as_utf8` `test_R10_the_demo_runs_on_a_windows_console` |
 | R11 | The README gives the real number of tests | `test_R11_the_readme_counts_the_tests_right` |
 | R12 | A rule in this table has a test, or it goes | `test_R12_every_rule_names_a_test_that_exists` |
+| R13 | A reservation given before the work is a snag, and the gate waits for it | `test_R13_a_reservation_is_a_snag_before_the_work` `test_R13_no_done_when_the_opinions_disappear` |
+| R14 | The lead does none of the work | `test_R14_the_lead_does_none_of_the_work` |
+| R15 | No course can end without a review and the gate | `test_R15_a_course_cannot_skip_the_review_or_the_gate` |
+| R16 | The night check sees a gate that opens too easily, and a done that no longer holds | `test_R16_a_gate_that_opens_too_easily_is_seen` `test_R16_a_done_that_no_longer_holds_is_seen` |
 
 ## Before you say a change is ready
 

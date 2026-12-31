@@ -1,0 +1,4 @@
+title = "A note with two errors"
+subject = "drilled"
+ask = "Say how many trucks take 48 m³ away, at 12 m³ each, and on which day: Monday."
+deliverable = "note.md"

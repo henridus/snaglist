@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import drill, review
+from . import council, drill, review
 from .job import sha
 from .table import stamp
 
@@ -55,6 +55,10 @@ def decide(job, allow_run=False):
     if d or (rec.get("drill_asked") and r["verdict"] == "ACCEPTED"):
         add(SEES, d and not d["missed"], f"{rec['reviewer']} accepted, but has not been drilled yet" if not d else
             f"{rec['reviewer']} accepted, then {drill.fault(d)}. Its acceptance does not count")
+    if rec.get("consulted"):
+        c = council.load(job)
+        add("The opinions were heard, and the lead let the work start", c and c["decision"]["decision"] == "GO",
+            "the opinions asked for are gone" if not c else f"stopped: {c['decision']['because']}")
     left = [s for s in job.ledger() if s["state"] in ("open", "still there")]
     add("No snag is left", not left, "; ".join(
         f"{s['id']} was closed, but the text still says “{s['quote']}”" if s["state"] == "still there"
