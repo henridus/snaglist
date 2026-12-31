@@ -26,6 +26,7 @@ Read this table, not a longer text. Each rule is held by a test; the test says w
 | R20 | A goal is done only with a job the gate accepts today; a request changed without a yes goes back to the person | `test_R20_a_goal_is_done_only_with_a_job_the_gate_accepts_today` `test_R20_a_change_without_a_yes_goes_to_the_person` |
 | R21 | The instructions the AIs read name nothing that is gone | `test_R21_a_path_that_does_not_exist_is_seen_in_the_morning` |
 | R22 | Code taken from another project stays as it was; what we change is in a patch beside it | `test_R22_code_taken_as_it_was_stays_as_it_was` |
+| R23 | The live map answers this computer only, and shows as working only who is | `test_R23_the_live_map_answers_this_computer_only` `test_R23_a_member_is_at_work_only_while_it_is_called` |
 
 ## Before you say a change is ready
 

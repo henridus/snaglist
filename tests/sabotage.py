@@ -37,6 +37,8 @@ BUGS = [
     ("R17", "the delivered code can read your keys", "enclosure.py", '"--only", ', ""),
     ("R17", "a test that never stops printing fills the memory of your computer", "enclosure.py", "if size > MOST_SAID:\n                p.kill()", "if False:\n                p.kill()"),
     ("R18", "the same reason comes back, and nobody says so", "again.py", "== {n - 1, n}]", "== set()]"),
+    ("R23", "another web site can read your work through the live map", "live.py", 'not in ("127.0.0.1", "localhost")', 'in ()'),
+    ("R23", "an AI that was killed is shown at work for ever", "live.py", 'if x["most"] and time.time()', 'if False and time.time()'),
     ("R19", "the same job runs twice at once, and pays twice", "runner.py", "with again.alone(job):", "if True:"),
     ("R20", "a goal calls itself done without a job the gate accepts", "goals.py", 'if not g.get("job") or not holds(root, g["job"]):', "if False:"),
     ("R20", "your request is changed without your yes", "goals.py", 'if not c.get("yes"):', "if False:"),

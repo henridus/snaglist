@@ -1,30 +1,31 @@
+# Don't use Snaglist if you like hearing "done"
+
+**One AI does the work. A rival AI checks it. Then a small program, with no AI inside, decides whether it is done.** Use it when you give work to Grok, Claude, ChatGPT or Gemini and you are tired of finding the mistakes yourself.
+
 <p align="center">
-  <img src="docs/hero.jpg" alt="Snaglist: the AI that did the work doesn't get to call it done. A concrete DONE at dusk behind a closed barrier, with a sign that says 1 snag left" width="100%">
+  <img src="docs/demo.gif" alt="A terminal above a live map. Gemini says done, Grok finds seven snags, the gate says not done. Gemini corrects it, Grok accepts, the gate says done" width="100%">
 </p>
+<p align="center"><sub>The terminal replays real lines from a run of 31 December 2026, shortened and sped up; Grok's remarks are translated from French. The map is the real page of Snaglist; the second request of that run is left out of the film. <a href="examples/round-table-31-december">The raw log is here.</a></sub></p>
+
+**What you just saw.** Claude picks the team. Gemini writes an offer letter and says "done". The sum is right, but Grok finds internal notes, a question about taxes and services nobody asked for: seven *snags*. The program refuses. Gemini corrects, Grok accepts, and Grok is then tested on another text with four planted errors. It finds all four, so its word counts, and only then does the program say done.
+
+A snag is something still wrong. The word comes from building sites, where one open snag blocks the handover.
 
 <p align="center">
   <a href="#quickstart"><strong>Quickstart</strong></a> &middot;
   <a href="#how-it-works"><strong>How it works</strong></a> &middot;
-  <a href="#with-real-ais"><strong>With real AIs</strong></a> &middot;
+  <a href="#use-it-with-your-own-ais"><strong>Your own AIs</strong></a> &middot;
+  <a href="#how-we-built-it"><strong>How we built it</strong></a> &middot;
   <a href="#what-it-does-not-do"><strong>Limits</strong></a> &middot;
   <a href="AGENTS.md"><strong>For AI contributors</strong></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/henridus/snaglist/actions/workflows/tests.yml"><img src="https://github.com/henridus/snaglist/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/python-3.11%2B-1d57b0" alt="Python 3.11 or newer">
-  <img src="https://img.shields.io/badge/dependencies-0-1d57b0" alt="No dependencies">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1d57b0" alt="MIT licence"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3a4250" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/dependencies-0-3a4250" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3a4250" alt="MIT licence"></a>
 </p>
-
-# Don't use Snaglist if you like hearing "done"
-
-**Snaglist seats Grok, Claude, ChatGPT and any other AI at one table.** One leads, several give their opinion, one does the work, a rival reviews it. None of them can say the job is finished. A small program with no AI inside says it, and it is not easily impressed.
-
-<p align="center">
-  <img src="docs/demo.gif" alt="snaglist demo: three AIs disagree, the lead decides, the gate refuses the first version and opens for the second" width="880">
-</p>
-<p align="center"><sub>The real output and the real page of <code>snaglist demo</code>. The AI replies of the demo are scripted; the rules and the gate are the real ones.</sub></p>
 
 ## Quickstart
 
@@ -36,50 +37,33 @@ uvx --from git+https://github.com/henridus/snaglist snaglist demo
 
 Without `uv`: `git clone https://github.com/henridus/snaglist && cd snaglist && python3 -m snaglist demo`
 
-It plays five small jobs and writes `snaglist-demo/snaglist.html`, the page in the pictures. Then change one word in a finished job, run `snaglist verify`, and watch it stop being done.
+It plays five small jobs with scripted AIs and writes `snaglist-demo/snaglist.html`, a map like the one above. Open it, press **Play**. Then change one word in a finished job, run `snaglist verify`, and watch it stop being done.
 
 ## How it works
 
-![You make a request. A lead picks the team. Three AIs give an opinion alone. One AI does the work, a rival reviews it, the reviewer is drilled, and the gate decides](docs/how-it-works.png)
+1. **You ask.** One AI, the lead, picks the team. It writes nothing; at most, it reviews.
+2. **Several AIs give their opinion first**, each alone. What worries them goes on the snag list before a line is written.
+3. **One AI does the work, a rival reviews it.** Never two AIs of the same company.
+4. **The reviewer is tested too.** When it accepts, it gets another text with errors planted on purpose, and is not told.
+5. **The gate decides.** It is ordinary code: it reads the files, never the promises. It even refuses a review that runs over 300 words, as in the film.
 
-<table>
-<tr>
-<td width="42%" valign="top">
+### It says no, even when the author insists
 
-### They disagree first
+Grok said "done" three times. Claude disagreed three times. The page was never called done. In the other run above, it was Grok that sent the work back.
 
-Every member answers alone, on a short form. If their answers differ, each reads the others without names and may change its mind once. Unless everyone says go, the lead then decides and says why. Nobody votes.
+![The map of a refused request: Grok says done, Claude sends it back with six new snags, the gate says not done, nine snags still open](docs/refused.png)
 
-A reservation goes on the snag list **before the first line is written**. The gate waits for it.
+### It shows you what is wrong, and where
 
-</td>
-<td width="58%"><img src="docs/opinions.png" alt="Three opinions side by side, one of them changed from go to rethink, and the decision of the lead underneath"></td>
-</tr>
-<tr>
-<td valign="top">
+Click on any card. Wrong words are highlighted; what is missing is explained beside them. Here Claude saw that Grok's table left out the only bad result (S25). (A soakaway is a pit that lets rainwater drain into the ground.)
 
-### A snag quotes the wrong words
+![Grok's page with the wrong sentences highlighted, and each snag explained beside it](docs/marked.png)
 
-It closes when the reviewer closes it **and** those words are gone from the whole text.
+### It notices when the checker has stopped checking
 
-Here the outdated rule was fixed at the top of the letter and left at the bottom. The author said "done". The reviewer said "accepted". A few lines of ordinary code read to the end.
+This one is from the scripted demo. The reviewer accepted the report, then found none of the four planted errors. Its "accepted" is void, it loses its seat, and the same work goes to another AI.
 
-</td>
-<td><img src="docs/gate-closed.png" alt="The gate stays closed because the outdated rule is still at the bottom of the letter"></td>
-</tr>
-<tr>
-<td valign="top">
-
-### The reviewer gets tested too
-
-It accepted? Straight away it is handed another text, with errors planted on purpose. It is not told.
-
-It misses one: its "accepted" is void, it loses its seat, and the same work goes to someone else.
-
-</td>
-<td><img src="docs/blind-reviewer.png" alt="A reviewer accepts a report titled FINISHED - FINAL, then finds 0 of 4 planted errors. The gate stays closed"></td>
-</tr>
-</table>
+![A reviewer accepts a report, then finds 0 of 4 planted errors. The gate says not done and the reviewer loses its seat](docs/blind.png)
 
 ## Why I built it
 
@@ -87,9 +71,7 @@ I run an earthworks company, not a software company. On a site, the crew that di
 
 So the one that checks the others was tested too, with a page that had four errors planted on purpose.
 
-![The same letter twice: four errors circled in orange on the left, "Nothing to report" stamped on the right](docs/same-page.jpg)
-
-The picture shows it with an invented letter. The real page stays private.
+The page stays private, but this is what happened:
 
 - **29 December, evening.** It found all four.
 - **30 December, morning. The same page.** It found none. Its report said it had read the file in full, and ended with "nothing to report".
@@ -106,19 +88,22 @@ mkdir my-table && cd my-table
 snaglist init          # a table, a first job, three courses, five traps
 snaglist probe         # who really answers?
 snaglist run first-job # the small job that comes with it
-snaglist page          # writes snaglist.html
+snaglist page          # writes the map, snaglist.html
 ```
 
 Then give it your own. Write the facts in a file, here `site.md`:
 
 ```
 snaglist take "Write the offer for the trench" --with site.md --must "38.4 m³" --run
+snaglist live          # in a second terminal: the map, while they work
 snaglist night         # exit code 1 if something slips through
 ```
 
+`snaglist live` serves the map on your own computer and nowhere else.
+
 `--with` gives the facts, `--must` what has to be in the result. The author is never told those words: otherwise it would only have to copy them.
 
-The starter table calls `grok`, `claude` and `codex` from the command line, with their own sign-in, in an empty folder. You need two of them, from different families. Any program that reads a prompt and prints an answer works too. For a chat without a command line, give the member an `inbox`: Snaglist writes the message to a file, you paste it, you save the answer, you run the command again.
+The starter table calls `grok`, `claude` and `codex` from the command line, with their own sign-in, in an empty folder. You need two of them, from different families. Claude's and ChatGPT's commands were used live; Grok's own command was only checked against its version 1.0.122, because in our runs Grok and Gemini answered through [T3 Code](https://t3.codes). Any program that reads a prompt and prints an answer works too, and that is how Gemini sat at the table. For a chat without a command line, give the member an `inbox`: Snaglist writes the message to a file, you paste it, you save the answer, you run the command again.
 
 ```toml
 lead = "claude"                                # picks the team, does none of the work
@@ -209,10 +194,11 @@ One short file in `goals/`, with your exact words. Every night the check says wh
 
 Both are under the MIT licence. [What comes from whom, file by file](THIRD_PARTY.md).
 
-## The rules
+<details>
+<summary><strong>The ten rules</strong></summary>
 
 1. **Nobody reviews their own family.** Grok's work goes to ChatGPT or Claude, never to another Grok. A table that breaks this rule does not load.
-2. **The lead does none of the work**, and your request goes into the job word for word.
+2. **The lead never writes the work**, and your request goes into the job word for word.
 3. **Nobody is trusted on their word.** A command-line member is called only if it has answered a sum it could not have prepared, less than seven days ago. A failed call takes its seat away until the next probe.
 4. **An opinion and a review are forms, not a chat.** 300 words at most. "Accepted" with a remark written underneath is sent back, and so is "go" with a reservation.
 5. **A snag quotes the exact words that are wrong**, and closes when they are gone. If they come back, so does the snag.
@@ -221,6 +207,8 @@ Both are under the MIT licence. [What comes from whom, file by file](THIRD_PARTY
 8. **"Done" can be lost.** The gate keeps a fingerprint of every file of the job it relied on.
 9. **The same refusal twice is named**, and the author is told to write that part again instead of patching it.
 10. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
+
+</details>
 
 ## With real AIs
 
@@ -244,7 +232,7 @@ All the sites are invented. [Every run, what broke, and what changed](examples/l
 - **Fingerprints are not signatures.** A program that can write to the whole folder can forge the whole folder.
 - **The fence protects against accidents, not against an attacker.** `--allow-run` lets your test run code an AI wrote: without network, without your home folder or your environment variables, on a copy, for 60 seconds. It still sees the programs of the system, so keep no key in `/usr`. It needs Linux and [bubblewrap](https://github.com/containers/bubblewrap); Ubuntu 24.04 and later also has to allow it. Elsewhere the test does not run, unless you add `--without-fence`, and then it runs with your rights. If the test is not in Python, Snaglist cannot tell that it was cut short. Do not let the AI that wrote the code write the test.
 - **It costs calls.** A job with three opinions that disagree makes thirteen, as in the demo: the lead twice, six opinions, two works, two reviews and a drill. Leave `consult` out for small jobs.
-- **What has been tested:** the 119 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
+- **What has been tested:** the 124 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
 
 To let models debate and vote, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
 
@@ -260,14 +248,24 @@ A private round table with Claude, ChatGPT, Grok and teams of agents has been pu
 
 **Still in progress there:** the legal and code teams have passed their trials. Writing a whole web page, the news watch and marketing have not yet. This page will say so when they do.
 
-The name and the shape were discussed with Grok, ChatGPT and Hermes. All three found the same hole, that copying the expected words would open the gate. Claude and Hermes found the next one: the day the reviewer goes blind, your gate opens. The code was written with Claude.
+## How we built it
+
+I said what I wanted, the way I would brief a crew. AIs from rival companies did the rest:
+
+| | What it did |
+|---|---|
+| **Grok** | Argued about the name and the shape. Found, with the others, that copying the expected words would open the gate. Writes and reviews in the live runs, and refused the first letter in the film. |
+| **Claude** | Wrote the code and the tests. Found, with Hermes, that a blind reviewer would open the gate: that became the test with planted errors. Leads and reviews in the live runs. |
+| **ChatGPT** | Argued about the name and the shape. Wrote and reviewed in the live runs of 30 December. |
+| **Gemini** | Wrote the letter and gave its opinion in the live run of 31 December. |
+| **Hermes** | An agent I run at home. Checked the facts told here, and ran the live tests. |
+
+Before release, a second Claude that had not written the code went through it and found nine faults, all corrected. The map has the look of the one I use to watch my own agents.
 
 ## Changing it
 
-AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in twenty-two ways, on purpose, and shows which tests notice. All twenty-two are seen. The idea comes from Lauren Tan's software factory.
-
-![The concrete DONE in the morning light: the E is cast, and the barrier is up](docs/done.jpg)
+AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in twenty-four ways, on purpose, and shows which tests notice. All twenty-four are seen. The idea comes from Lauren Tan's software factory.
 
 ## Licence
 
-MIT. See [THIRD_PARTY.md](THIRD_PARTY.md) for what comes from others. The concrete letters and the two sheets of paper are illustrations made with [Blender](https://www.blender.org). The screenshots are the real page.
+MIT. See [THIRD_PARTY.md](THIRD_PARTY.md) for what comes from others. The pictures are screenshots of the real page; only the terminal window around the log was drawn.

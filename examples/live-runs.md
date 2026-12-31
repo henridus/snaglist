@@ -2,7 +2,7 @@
 
 ## The round table, 31 December 2026
 
-Two requests, started with `snaglist take … --run` on a Linux machine, with nobody helping or replaying. Claude through `claude -p`; Grok and Gemini through a small script that opens a chat in [T3 Code](https://t3.codes). ChatGPT had no quota left and was not at the table. The code was commit `397ee69`; what changed since is said below. Everything about the sites is invented.
+Two requests, started with `snaglist take … --run` on a Linux machine, with nobody helping or replaying. Claude through `claude -p`; Grok and Gemini through a small script that opens a chat in [T3 Code](https://t3.codes). ChatGPT had no quota left and was not at the table. The code was commit `037729d`; what changed since is said below. Everything about the sites is invented.
 
 | Request | Lead | Opinions | Does | Reviews | Gate | Rounds | Time |
 |---|---|---|---|---|---|---|---|

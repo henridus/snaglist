@@ -11,6 +11,4 @@
 | What a reviewer is told about a snag and a test | `review_prompt` in `snaglist/runner.py` | The idea is OpenFactory's: an exact place, a case that fails, and "would this test pass without the work?" |
 | Barlow Semi Condensed typeface | embedded in the page, `snaglist/fonts/` | [The Barlow Project Authors](https://github.com/jpt/barlow), SIL Open Font License 1.1, full text in `snaglist/fonts/OFL.txt` |
 
-The pictures `docs/hero.jpg`, `docs/done.jpg`, `docs/same-page.jpg` and `docs/social.jpg` were modelled for this project and rendered with [Blender](https://www.blender.org), with no stock image.
-
 Not included, only mentioned or used beside it: Grok Build, Claude Code and Codex are the products of xAI, Anthropic and OpenAI. This project is not affiliated with them. The private version of this table runs inside [T3 Code](https://t3.codes); none of its code is here.

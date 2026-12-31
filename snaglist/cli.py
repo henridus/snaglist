@@ -4,7 +4,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, again, course, drill, enclosure, gate, job as jobs, lead, night, page, runner, score, table
+from . import __version__, again, course, drill, enclosure, gate, job as jobs, lead, live, night, page, runner, score, table
 from .members import CallFailed, Waiting
 
 HERE = Path(__file__).resolve().parent
@@ -52,6 +52,8 @@ def main(argv=None):
     c.add_argument("job")
     c.add_argument("why")
     sub.add_parser("score", help="count who said done too early, the gate included")
+    c = sub.add_parser("live", help="show the table while it works, in your browser; on this computer only")
+    c.add_argument("--port", type=int, default=8321)
     c = sub.add_parser("page", help="write snaglist.html, a single file to open in a browser")
     c.add_argument("--out")
     a = p.parse_args(argv)
@@ -63,7 +65,7 @@ def main(argv=None):
     except Waiting as e:
         print(f"waiting. {e}")
         return 3
-    except (table.TableError, jobs.JobError, CallFailed, FileExistsError, again.Busy, course.CourseError) as e:
+    except (table.TableError, jobs.JobError, CallFailed, FileExistsError, again.Busy, course.CourseError, OSError) as e:
         print(f"snaglist: {e}", file=sys.stderr)
         return 2
 
@@ -218,6 +220,19 @@ def do_dispute(a, root):
 
 def do_score(a, root):
     print(score.table(score.tally(root)))
+    return 0
+
+
+def do_live(a, root):
+    table.load(root)
+    s = live.server(root, a.port)
+    print(f"http://127.0.0.1:{s.server_port}  (stop with Ctrl+C)", flush=True)
+    try:
+        s.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        s.server_close()
     return 0
 
 

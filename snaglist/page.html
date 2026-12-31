@@ -7,147 +7,201 @@
 <style>
 @font-face{font-family:Barlow;font-weight:400;src:url(data:font/woff2;base64,@FONT400@) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;src:url(data:font/woff2;base64,@FONT600@) format("woff2")}
-:root{--concrete:#d5dad9;--kerb:#b4bcbb;--sheet:#fff;--ink:#1f2a2e;--soft:#4f5d61;--paint:#ff5a1f;--paint-deep:#a83200;--chalk:#1d57b0;--boom:#c5211d}
-*{box-sizing:border-box}
-body{margin:0;background:var(--concrete);color:var(--ink);font:400 18px/1.45 Barlow,"Arial Narrow",sans-serif}
-main,header,footer{max-width:1180px;margin:0 auto;padding:0 28px}
-h1,h2,h3,p,ul{margin:0}
-h1{font-size:26px;font-weight:600}
-h2{font-size:42px;font-weight:600;line-height:1.08;letter-spacing:-.01em}
-h3{font-size:20px;font-weight:600}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
-header{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center;padding-top:20px;padding-bottom:16px}
-nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
-nav button{padding:6px 14px;border-radius:4px}
-nav button[aria-pressed=true]{background:var(--ink);color:#fff}
-.note{flex-basis:100%;color:var(--soft)}
-.top{display:grid;grid-template-columns:1fr 422px;gap:40px;align-items:center;padding:14px 0 22px}
-.ask{margin-top:12px;font-size:20px;max-width:56ch;color:var(--soft)}
-.plan{width:100%;display:block}
-.plan text{font:600 17px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--concrete);stroke-width:5px}
-.plan .fam{font-weight:400;font-size:14px;fill:var(--soft)}
-.rounds{display:flex;gap:4px;margin-left:332px}
-.why li::first-letter,.snag p::first-letter,.voice p::first-letter{text-transform:uppercase}
-.why li{display:block}
-.rounds button{padding:8px 18px;border-radius:6px 6px 0 0;background:var(--kerb)}
-.rounds button[aria-pressed=true]{background:var(--sheet);font-weight:600}
-.gate{background:var(--sheet);display:grid;grid-template-columns:300px 1fr;gap:32px;padding:22px 28px 24px;align-items:center}
-.gate svg{width:300px;display:block;overflow:visible}
-#arm{transform-box:view-box;transform-origin:34px 86px;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
-.open #arm{transform:rotate(-36deg)}
-.said{font-size:30px;font-weight:600;line-height:1.15}
-.words{color:var(--soft);margin-top:6px}
-.why{list-style:none;padding:0;margin-top:10px}
-.why li{padding-left:22px;position:relative}
-.why li::before{content:"";position:absolute;left:0;top:.42em;width:12px;height:12px;background:var(--paint)}
-.body{display:grid;grid-template-columns:1fr 390px;gap:28px;margin-top:28px;align-items:start}
-.sheet{background:var(--sheet);padding:36px 40px 44px;min-height:300px;overflow-x:auto}
-.sheet p{white-space:pre-wrap;min-height:1.45em;max-width:68ch}
-.sheet .h{font-size:25px;font-weight:600}
-.sheet.code p{font:15px/1.6 ui-monospace,Consolas,monospace;max-width:none}
-.sheet table{margin:0}.sheet td{padding:5px 18px 5px 0;font-size:16px}.sheet tr:first-child td{font-weight:600}
-mark{color:inherit;background:linear-gradient(transparent 8%,color-mix(in srgb,var(--paint) 62%,transparent) 8% 90%,transparent 90%);padding:0 2px;margin:0 -2px}
-mark b{font:600 14px/1 Barlow,sans-serif;background:var(--paint-deep);color:#fff;border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:2px}
-.snag{padding:14px 0 14px 54px;position:relative;border-bottom:1px solid var(--kerb)}
-.snag>b{position:absolute;left:0;top:15px;width:38px;text-align:center;border-radius:3px;color:#fff;background:var(--paint-deep)}
-.snag.closed>b,.snag.withdrawn>b{background:var(--chalk)}
-.snag q{display:block;color:var(--soft)}
-.snag .state{font-weight:600;color:var(--paint-deep)}
-.snag.closed .state,.snag.withdrawn .state{color:var(--chalk)}
-details{margin-top:22px}summary{cursor:pointer;font-weight:600}
-.all{padding-left:20px;margin-top:8px}.all .no{color:var(--paint-deep);font-weight:600}
-.drill{display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:center;padding:20px 28px;background:var(--ink);color:#fff}
-.drill p{font-size:20px}.drill b{font-size:26px;display:block;line-height:1.2}
-.drill .marks{display:flex;gap:14px;justify-content:center}
-.drill i{width:46px;height:46px;border-radius:50%;border:3px dashed #8d9a9d}
-.drill i.hit{border:7px solid var(--paint)}
-.course{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 26px;gap:3px}
-.course li{flex:1 1 118px;background:var(--kerb);padding:9px 12px 10px;line-height:1.2;font-weight:600}
-.course li span{display:block;font-weight:400;font-size:15px;color:var(--soft)}
-.course li.gone{background:var(--ink);color:#fff}.course li.gone span{color:#c3cccd}
-.course li.gate-step.gone{background:var(--paint-deep)}.course li.gate-step.gone span{color:#fff}
-.voices{margin:0 0 30px}.voices h3{font-size:26px}.voices>.words{color:var(--soft);margin:2px 0 12px}
-.voices .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px}
-.voice{background:var(--sheet);padding:16px 20px 18px}
-.voice b{font-size:20px}.voice .v{float:right;font-weight:600;color:var(--chalk)}.voice .v.wait{color:var(--paint-deep)}
-.voice .v s{font-weight:400;color:var(--soft);margin-right:6px}
-.voice .hold{margin-top:10px;padding-left:12px;border-left:4px solid var(--paint)}
-.verdict{background:var(--ink);color:#fff;padding:16px 20px;margin-top:3px}.verdict b{font-size:20px}
-.score{margin:44px 0 60px;overflow-x:auto}
-table{border-collapse:collapse;margin-top:12px;min-width:560px}
-th,td{text-align:left;padding:7px 34px 7px 0;border-bottom:1px solid var(--kerb);font-variant-numeric:tabular-nums}
-th{font-weight:600}td.early{font-weight:600;color:var(--paint-deep)}
-@media(max-width:860px){
- main,header{padding-left:16px;padding-right:16px}
- .top,.gate,.drill,.body{grid-template-columns:minmax(0,1fr);gap:18px}
- h2{font-size:32px}nav{margin-left:0}.gate{padding:18px}.gate svg{width:230px}.rounds{margin-left:0}.open #arm{transform:rotate(-20deg)}.sheet{padding:22px 18px}
-}
-@media(prefers-reduced-motion:reduce){#arm{transition:none}}
+:root{color-scheme:dark;--ground:#14171c;--card:#1b1f26;--edge:#303641;--ink:#f1f3f6;--soft:#a9b1bd;--lit:#f5e6b4;--no:#ff7a6b;--yes:#5fd39a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--ink);font:400 18px/1.4 Barlow,"Arial Narrow",sans-serif;background:var(--ground) radial-gradient(#272c35 1px,transparent 1.2px) 0 0/22px 22px}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 26px;padding:14px 28px;background:#111419;border-bottom:1px solid var(--edge)}
+h1{font-size:25px;font-weight:600}
+header b{font-size:23px;font-weight:600}header span{color:var(--soft)}header .no{color:var(--no)}header .yes{color:var(--yes)}header .lit{color:var(--lit)}
+#note{margin-left:auto;font-size:16px;max-width:60ch}
+main{position:relative;width:100%;max-width:1480px;margin:0 auto;padding:26px 28px 20px;flex:1}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lines path{fill:none;stroke:#4a5261;stroke-width:1.5}#lines path.on{stroke:#aeb6c4;stroke-width:2}
+#lines path.now{stroke:var(--lit);stroke-width:2.5;stroke-dasharray:7 7;animation:go .7s linear infinite}
+@keyframes go{to{stroke-dashoffset:-14}}
+.map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr) minmax(0,1fr);gap:0 56px;align-items:center}
+.side{display:grid;gap:22px}
+.card{position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:100%;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:13px 17px 15px;min-height:124px}
+.card .top{display:flex;align-items:baseline;gap:10px;color:var(--soft)}
+.card .top b{color:var(--ink);font-size:23px;font-weight:600}.card .top span{margin-left:auto}
+.card i{flex:none;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--dot,#8b93a1);align-self:center}
+.card .big{font-size:22px;line-height:1.2;margin-top:7px;font-weight:600}
+.card .sub{color:var(--soft);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.now{border-color:var(--lit);box-shadow:0 0 0 1px var(--lit),0 0 26px #f5e6b440}.card.now i{background:var(--lit);border-color:var(--lit)}.card.now .top span{color:var(--lit)}
+.card.out{border-color:#8d4139}.card.out .top span,.big.no{color:var(--no)}.big.yes{color:var(--yes)}.big.lit{color:var(--lit)}
+.gate{background:#191d24;border:2px solid var(--at,#596273);border-radius:16px;box-shadow:0 0 34px var(--glow,transparent);display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);min-height:330px;transition:border-color .3s,box-shadow .3s}
+.gate.no{--at:var(--no);--glow:#ff7a6b38}.gate.yes{--at:var(--yes);--glow:#5fd39a40}
+.gate>*{padding:20px 24px 22px}.gate .rest{border-left:1px solid var(--edge)}
+.gate h2{font-size:25px;line-height:1.15;font-weight:600}.gate .ask{color:var(--soft);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.verdict{display:block;width:100%;margin-top:16px;padding-top:14px;border-top:1px solid var(--edge)}
+.verdict .who{color:var(--soft)}.verdict strong{display:block;font-size:54px;line-height:1.05;font-weight:600}
+.no strong{color:var(--no)}.yes strong{color:var(--yes)}
+.verdict ul{margin-top:6px}.verdict li{padding-left:20px;position:relative;margin-top:3px}
+.verdict li::before{content:"";position:absolute;left:2px;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--no)}.yes .verdict li::before{background:var(--yes)}
+.rest h3,.group h3{font-size:18px;font-weight:400;color:var(--soft)}
+.rest button{display:block;width:100%;margin-top:11px;line-height:1.25}.rest button[aria-current=true]{color:var(--lit)}
+.rest small{display:block;font-size:16px;color:var(--soft)}.rest small.no{color:var(--no)}.rest small.yes{color:var(--yes)}.rest small.lit{color:var(--lit)}
+.group{border:1px solid #272d37;border-radius:14px;padding:12px 18px 18px;margin-top:30px}
+.group+.group{margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.tile{display:block;width:100%;background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:10px 14px 11px}
+.tile div{display:flex;gap:10px;align-items:baseline}.tile div span{margin-left:auto;color:var(--soft);white-space:nowrap}
+.tile p{color:var(--soft);line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile.no{border-color:#8d4139}.tile.no div span{color:var(--no)}.tile.no p{color:var(--ink)}.tile.yes div span{color:var(--yes)}.tile.on{border-color:var(--lit)}
+.film{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;padding:10px 28px;background:#111419;border-top:1px solid var(--edge)}
+.film>button{background:var(--lit);color:#17191d;font-weight:600;border-radius:8px;padding:6px 18px;min-width:92px;text-align:center}
+.film ol{display:flex;gap:4px;margin:0;padding:0;list-style:none}.film li button{display:block;width:26px;height:26px;padding:9px 0}
+.film li button::before{content:"";display:block;height:8px;border-radius:4px;background:#3a4250}.film li.gone button::before{background:#aeb6c4}.film li.no.gone button::before{background:var(--no)}.film li.yes.gone button::before{background:var(--yes)}.film li.at button::before{outline:2px solid var(--lit);outline-offset:2px}
+.film p{color:var(--soft)}
+dialog{margin:0 0 0 auto;height:100vh;max-height:none;width:min(1180px,100vw);max-width:none;border:0;border-left:1px solid var(--edge);background:#191d24;color:var(--ink);padding:24px 30px 50px}
+dialog::backdrop{background:#0b0d10a6}dialog h2{font-size:28px;font-weight:600;padding-right:70px}dialog h3{font-size:20px;font-weight:600;margin-top:24px}
+dialog .shut{position:absolute;outline-width:1px;right:24px;top:22px;color:var(--soft);border:1px solid var(--edge);border-radius:8px;padding:4px 14px}
+dialog p,dialog li{margin-top:7px}.two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:28px;align-items:start}.two h3{margin-top:18px}.two>div>div{border-bottom:1px solid var(--edge);padding-bottom:12px}
+dialog .soft{color:var(--soft)}dialog li.no,dialog .no{color:var(--no)}dialog .yes{color:var(--yes)}
+.sheet{background:#f7f8fa;color:#1b2026;border-radius:8px;padding:24px 28px 30px;margin-top:16px;overflow-x:auto}
+.sheet p{white-space:pre-wrap;min-height:1.4em;margin:0}.sheet .h{font-size:23px;font-weight:600}.sheet.code p{font:15px/1.6 ui-monospace,Consolas,monospace}
+.sheet table{border-collapse:collapse}.sheet td{padding:5px 18px 5px 0;border-bottom:1px solid #d3d8df}.sheet tr:first-child td{font-weight:600}
+mark{color:inherit;background:#ffc7bf;padding:1px 2px}mark b{font-size:14px;background:#a3271a;color:#fff;border-radius:3px;padding:0 5px;margin-left:4px}
+dialog .score{border-collapse:collapse;margin-top:10px}.score td,.score th{text-align:left;font-weight:400;padding:5px 24px 5px 0;border-bottom:1px solid var(--edge)}
+@media(max-width:1000px){.map{grid-template-columns:minmax(0,1fr);gap:16px}.map .gate{order:-1}#lines{display:none}#note{margin-left:0}}
+@media(max-width:620px){main,header,.film{padding-left:16px;padding-right:16px}.gate{grid-template-columns:minmax(0,1fr)}.gate .rest{border-left:0;border-top:1px solid var(--edge)}.film p{display:none}.film ol{overflow-x:auto}.two{grid-template-columns:minmax(0,1fr)}.verdict strong{font-size:44px}}
+@media(prefers-reduced-motion:reduce){#lines path.now{animation:none}.gate{transition:none}}
 </style>
 </head>
 <body>
-<header><h1>Snaglist</h1><nav id="jobs" aria-label="Jobs"></nav><p class="note" id="note"></p></header>
-<main id="main"></main>
+<header id="head"></header>
+<main><svg id="lines" aria-hidden="true"></svg><div id="map"></div></main>
+<footer class="film" id="film"></footer>
+<dialog id="more"></dialog>
 <script type="application/json" id="data">@DATA@</script>
 <script>
-const D = JSON.parse(document.getElementById("data").textContent);
-const main = document.getElementById("main");
-let job = 0, round = -1;
+let D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id), want = new URLSearchParams(location.search);
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e; };
-const svg = (tag, attrs, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
-const pick = (label, on, go) => { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", on); b.onclick = go; return b; };
+const press = (cls, go, ...kids) => { const b = el("button", cls, ...kids); b.type = "button"; b.onclick = go; return b; };
 const left = s => s.state === "open" || s.state === "still there";
+const many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+// Shown as people write them. The names in the file stay as they are.
+const NAMES = { chatgpt: "ChatGPT", gpt: "GPT", xai: "xAI", openai: "OpenAI", deepseek: "DeepSeek" };
+const called = n => NAMES[n] || cap(n);
+const DOTS = { xai: "#e9edf2", anthropic: "#e08a6a", google: "#7aa7ff", openai: "#58c9a5" }, MORE = ["#c9a0ff", "#ffcf70", "#7fd6e8", "#ff9cbf", "#b6d37a"];
+const dot = n => DOTS[D.members[n].family] || MORE[Object.keys(D.members).indexOf(n) % MORE.length];
+let job = 0, at = null, during = false, clock = 0;
 
-function plan(r) {
-  const names = Object.keys(D.members), s = svg("svg", { viewBox: "-46 0 422 210", class: "plan", role: "img", "aria-label": r ? `${r.author} did the work, ${r.reviewer} reviewed it` : "The table" });
-  s.append(svg("ellipse", { cx: 165, cy: 104, rx: 74, ry: 46, fill: "#b4bcbb" }));
-  const at = names.map((_, i) => { const a = (names.length > 3 ? Math.PI / names.length : 0) - Math.PI / 2 + i * 2 * Math.PI / names.length; return [165 + 112 * Math.cos(a), 104 + 70 * Math.sin(a)]; });
-  if (r && names.includes(r.author) && names.includes(r.reviewer)) {
-    const [a, b] = [at[names.indexOf(r.author)], at[names.indexOf(r.reviewer)]];
-    s.append(svg("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#1f2a2e", "stroke-width": 2.5 }));
+// A job, as the list of what happened, in order.
+function steps(j) {
+  const out = [], c = j.council;
+  if (j.taken_by) out.push({ k: "take", who: j.taken_by, say: "reads the request and picks the team" });
+  if (c) {
+    const by = Object.fromEntries([...c.opinions, ...c.unusable].map(o => [o.by, o]));
+    for (const n of c.asked) if (by[n]) out.push({ k: "opinion", who: n, o: by[n], say: "gives its opinion, alone" });
+    out.push({ k: "decision", who: c.decision.by, d: c.decision, say: "decides whether the work starts" });
   }
-  names.forEach((n, i) => {
-    const [x, y] = at[i], role = (r && (n === r.author ? "does" : n === r.reviewer ? "reviews" : "")) || (n === D.lead ? "leads" : "");
-    s.append(svg("circle", { cx: x, cy: y, r: 13, fill: role ? "#1f2a2e" : "#d5dad9", stroke: "#1f2a2e", "stroke-width": 2 }));
-    const right = x >= 164, lx = right ? x + 19 : x - 19, anchor = right ? "start" : "end";
-    s.append(svg("text", { x: lx, y: y - 1, "text-anchor": anchor }, n));
-    s.append(svg("text", { x: lx, y: y + 15, "text-anchor": anchor, class: "fam" }, role || (D.members[n].ok ? "free" : "not proven")));
+  j.rounds.forEach((r, i) => {
+    out.push({ k: "work", who: r.author, r, n: i + 1, say: i ? `corrects it, round ${i + 1}` : "does the work" });
+    if (r.verdict) out.push({ k: "review", who: r.reviewer, r, n: i + 1, say: "reviews it" });
+    if (r.drill) out.push({ k: "drill", who: r.reviewer, r, n: i + 1, say: "gets a text with planted errors, without being told" });
+    if (r.gate) out.push({ k: "gate", who: "", r, n: i + 1, say: "checks everything" });
   });
-  return s;
+  return out;
+}
+const DOING = { take: "picking the team", opinion: "thinking", decision: "deciding", work: "writing", review: "reviewing", drill: "being tested", probe: "answering a sum" };
+
+function said(s) {
+  if (s.k === "take") return ["Leads", "", ""];
+  if (s.k === "opinion") {
+    if (s.o.errors) return ["Opinion set aside", "", s.o.errors[0]];
+    const v = s.o.last.verdict, n = s.o.last.reservations.length;
+    return [v === "GO" ? "Go" : "Not so fast", v === "GO" ? "yes" : "", n ? `${many(n, "point")} to settle before anyone starts` : "Nothing to settle first"];
+  }
+  if (s.k === "decision") return [s.d.decision === "GO" ? "Go" : "Stop", "", cap(s.d.because)];
+  if (s.k === "work") return [s.r.claim ? `Says “${s.r.claim}”` : "Handed it in", "", s.n > 1 ? `Version ${s.n} of ${s.file}` : `Wrote ${s.file}`];
+  if (s.k === "drill") { const d = s.r.drill, all = d.found === d.planted; return [`Found ${d.found} of ${d.planted} planted errors`, all ? "yes" : "no", all ? "It can still see, so its word counts" : "It has stopped seeing, so its “accepted” is void"]; }
+  const fresh = s.r.snags.filter(x => x.raised_in === s.n), n = fresh.length;
+  return s.r.verdict === "ACCEPTED" ? ["Accepts it", "yes", s.r.checked] : [`Sends it back: ${many(n, s.r.snags.some(x => left(x) && x.raised_in !== s.n) ? "new snag" : "snag")}`, "no", fresh[0] ? fresh[0].problem : ""];
 }
 
-function course(j, r, ok) {
-  if (!j.course) return null;
-  const last = j.course.findIndex(s => s.by.join() === (ok ? "gate" : "reviewer"));
-  return el("ol", "course", ...j.course.map((s, i) => el("li", (i <= last && s.played ? "gone" : "") + (s.by.join() === "gate" ? " gate-step" : ""), s.title, el("span", "", s.by.join(", ")))));
+function outcome(j) { if (at !== null && j === D.jobs[job] && at < steps(j).length) return ["in progress", "lit"]; const r = j.rounds.at(-1), g = r && r.gate; return !g ? [r ? "in progress" : "not started", ""] : g.state === "done" ? ["done", "yes"] : [j.rounds.length > 1 ? `refused ${j.rounds.length} times` : "refused", "no"]; }
+
+function draw() {
+  const j = D.jobs[job];
+  if (!j) { head(); $("film").hidden = true; return $("map").replaceChildren(el("p", "", "No job yet. Add one in jobs/, then: snaglist run NAME")); }
+  const all = steps(j).map(s => ({ ...s, file: j.file })), k = at === null ? all.length : Math.min(at, all.length);
+  const past = all.slice(0, k), nows = at === null ? D.now.filter(x => x.job === j.id || (x.doing === "take" && !j.rounds.length)) : during && all[k] && all[k].who ? [{ who: all[k].who, doing: all[k].k }] : [];
+  const r = j.rounds.at(-1), team = D.teams[j.subject] || { does: [], reviews: [], name: j.subject };
+  const shown = past.findLast(s => s.r), round = shown ? shown.r : j.rounds[0], author = round ? round.author : team.does[0], reviewer = round ? round.reviewer : team.reviews[0];
+  const names = [...new Set([author, reviewer, D.lead, ...j.asked, ...Object.keys(D.members)])].filter(n => D.members[n]);
+  const role = n => [n === D.lead ? "leads" : "", n === author ? "writes" : "", n === reviewer ? "reviews" : ""].filter(Boolean).join(", ");
+  const boxes = {}, lost = n => past.some(s => s.k === "drill" && s.who === n && s.r.drill.found < s.r.drill.planted);
+  for (const n of names) {
+    const last = past.findLast(s => s.who === n), now = nows.find(x => x.who === n), m = D.members[n];
+    const [big, tone, sub] = last ? said(last) : at === null && !m.ok ? ["Has no seat", "no", m.why] : ["Free", "", ""];
+    const state = now && now.since ? `${Math.max(0, Math.round(Date.now() / 1000 - now.since))} s` : lost(n) && !now ? "lost its seat" : role(n) || (last ? "gave its opinion" : "");
+    const b = press("card" + (now ? " now" : lost(n) ? " out" : ""), () => open(last || { k: "member", who: n }), el("div", "top", el("i"), el("b", "", called(n)), el("span", "", state)),
+      el("p", "big " + (now ? "lit" : tone), now ? (now.person ? "Waits for you to carry the message" : cap(DOING[now.doing] || now.doing) + "…") : last && last.k === "take" ? `Gives it to ${team.name}` : big), sub && !now ? el("p", "sub", last && last.k === "review" ? cap(sub) : sub) : null);
+    b.style.setProperty("--dot", dot(n)); boxes[n] = b;
+  }
+  const g = past.findLast(s => s.k === "gate"), fresh = g && past.at(-1) === g, yes = fresh && g.r.gate.state === "done", no = fresh && !yes, opened = shown && past.some(s => s.k === "review" && s.n === shown.n);
+  const snags = shown ? (opened ? round.snags : [...(j.rounds[shown.n - 2] || { snags: j.open }).snags]) : past.some(s => s.k === "decision") ? j.open : [];
+  const open_ = snags.filter(left), bad = g ? g.r.gate.checks.filter(c => !c.ok) : [];
+  const why = no ? (open_.length ? [`${many(open_.length, "snag")} still open`] : []).concat(bad.filter(c => !/snag/i.test(c.what) && !/verdict|gives the work/i.test(c.what + c.detail)).map(c => c.detail)) : yes ? [`${g.r.gate.checks.length} checks, all good`] : [];
+  const talk = shown ? `${called(author)} says “${round.claim || "nothing"}”.` + (opened ? ` ${called(reviewer)} says ${round.verdict === "ACCEPTED" ? "it is fine" : "it is not"}.` : "") : `Nobody has said “done” yet.`;
+  const gate = el("section", "gate" + (yes ? " yes" : no ? " no" : ""),
+    el("div", "", el("h2", "", j.title), el("p", "ask", `“${j.ask}”`),
+      press("verdict", () => open(g || { k: "rules" }), el("span", "who", talk + " The gate, a program with no AI inside, says:"), el("strong", "", yes ? "Done" : no ? "Not done" : "Not yet"),
+        el("ul", "", ...why.slice(0, 3).map(w => el("li", "", cap(w)))))),
+    el("div", "rest", el("h3", "", "Requests"), ...D.jobs.map((x, i) => { const [w, t] = outcome(x), b = press("", () => { stop(); job = i; at = null; draw(); }, x.title, el("small", t, w)); b.setAttribute("aria-current", i === job); return b; })));
+  const cols = [[], []]; names.forEach((n, i) => cols[i % 2].push(boxes[n]));
+  const order = [...[...open_].sort((a, b) => b.raised_in - a.raised_in), ...snags.filter(s => !left(s))];
+  $("map").replaceChildren(el("div", "map", el("div", "side", ...cols[0]), gate, el("div", "side", ...cols[1])),
+    order.length ? el("section", "group", el("h3", "", `Snags, the things still wrong: ${open_.length} open, ${snags.length - open_.length} settled`), el("div", "tiles", ...order.slice(0, 8).map(s =>
+      press("tile " + (left(s) ? "no" : "yes"), () => open({ k: "snags", snags, r: round }), el("div", "", el("b", "", s.id), el("span", "", s.state === "still there" ? "closed, but the words are still there" : s.state)), el("p", "", cap(s.problem)))))) : "",
+    el("section", "group", el("h3", "", "Teams"), el("div", "tiles", ...Object.entries(D.teams).map(([id, t]) => el("div", "tile" + (id === j.subject ? " on" : ""), el("div", "", el("b", "", t.name)), el("p", "", `${t.does.map(called).join(" or ")} writes, ${t.reviews.map(called).join(" or ")} reviews`))),
+      D.night.length ? press("tile " + (/: good/.test(D.night[0]) ? "yes" : "no"), () => open({ k: "night" }), el("div", "", el("b", "", "Night check"), el("span", "", /: good/.test(D.night[0]) ? "good" : "look at it")), el("p", "", "The gate is tested with traps, and every “done” is checked again")) : "")));
+  head(); film(all, k); requestAnimationFrame(() => lines(boxes, gate, author, reviewer, nows));
 }
 
-function voices(j) {
-  const c = j.council;
-  if (!c) return null;
-  const mark = o => { const a = o.first.verdict, b = o.last.verdict; return el("span", b === "GO" ? "v" : "v wait", a !== b ? el("s", "", a === "GO" ? "go" : "rethink") : null, b === "GO" ? "go" : "rethink"); };
-  const split = new Set(c.opinions.map(o => o.first.verdict)).size > 1;
-  return el("section", "voices", el("h3", "", "Before the work"),
-    el("p", "words", `Each member answered alone.${split ? " They disagreed, so each read the others without names, and the lead decided." : ""} A reservation becomes a snag, and the gate waits for it.`),
-    el("div", "row", ...c.opinions.map(o => el("div", "voice", mark(o), el("b", "", o.by), el("p", "", o.last.position), ...o.last.reservations.map(x => el("p", "hold", x))))),
-    el("p", "verdict", el("b", "", c.decision.by ? `${c.decision.by} leads, and says ${c.decision.decision.toLowerCase()}: ` : `${c.decision.decision === "GO" ? "Go" : "Stop"}. `), c.decision.because + (/^none/i.test(c.decision.dissent) ? "" : `. Dissent: ${c.decision.dissent}`)));
+function head() {
+  const n = w => D.jobs.filter(j => outcome(j)[0].startsWith(w)).length, bit = (c, x, w) => el("span", "", el("b", c, x), " " + w);
+  const busy = D.now.filter(x => !x.person).length, you = D.now.filter(x => x.person).length;
+  $("head").replaceChildren(el("h1", "", "Snaglist"), D.live || busy ? bit("lit", busy, "working") : "", you ? bit("lit", you, "waiting for you") : "", bit("yes", n("done"), "done"), bit("no", n("refused"), "refused"), bit("", Object.values(D.members).filter(m => m.ok).length, "AIs at the table"), el("span", "", D.note));
+  $("head").lastChild.id = "note";
 }
 
-function nightly() {
-  if (!D.night.length) return null;
-  return el("section", "score", el("h3", "", "Night check"), el("p", "", D.night[0]),
-    el("ul", "all", ...D.night.filter(x => x.startsWith("- ")).map(x => el("li", x.startsWith("- NO") ? "no" : "", x.replace(/^- (ok|NO): /, "").replace(/: (must be|still) (\w+)$/, (_, a, b) => a === "must be" ? `: ${b}, as it must be` : `: still ${b}`)))));
+function lines(boxes, gate, author, reviewer, nows) {
+  const s = $("lines"), o = s.getBoundingClientRect(), g = gate.getBoundingClientRect(), out = [];
+  const names = Object.keys(boxes);
+  names.forEach((n, i) => {
+    const b = boxes[n].getBoundingClientRect(), l = b.left < g.left, x = (l ? b.right : b.left) - o.left, y = b.top + b.height / 2 - o.top, X = (l ? g.left : g.right) - o.left;
+    const Y = Math.min(Math.max(y, g.top - o.top + 40), g.bottom - o.top - 40), m = (x + X) / 2, p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", `M${x} ${y}C${m} ${y} ${m} ${Y} ${X} ${Y}`);
+    p.setAttribute("class", nows.some(x => x.who === n) ? "now" : n === author || n === reviewer ? "on" : ""); out.push(p);
+  });
+  s.replaceChildren(...out);
 }
 
-function barrier() {
-  const s = svg("svg", { viewBox: "0 0 300 130", "aria-hidden": "true" });
-  s.append(svg("rect", { x: 0, y: 122, width: 300, height: 6, fill: "#b4bcbb" }));
-  const arm = svg("g", { id: "arm" });
-  for (let i = 0; i < 8; i++) arm.append(svg("rect", { x: 34 + i * 31, y: 78, width: 31, height: 16, fill: i % 2 ? "#fff" : "#c5211d" }));
-  arm.append(svg("rect", { x: 34, y: 78, width: 248, height: 16, fill: "none", stroke: "#1f2a2e", "stroke-width": 2 }));
-  s.append(arm, svg("rect", { x: 20, y: 62, width: 28, height: 60, fill: "#1f2a2e" }), svg("circle", { cx: 34, cy: 86, r: 5, fill: "#fff" }));
-  return s;
+function film(all, k) {
+  const f = $("film"); f.hidden = !all.length;
+  const s = during ? all[k] : all[k - 1];
+  f.replaceChildren(press("", () => clock ? (stop(), draw()) : play(k >= all.length ? 0 : k), clock ? "Pause" : "Play"),
+    el("ol", "", ...all.map((x, i) => { const g = x.k === "gate" && (x.r.gate.state === "done" ? "yes" : "no"), b = press("", () => { stop(); at = i + 1; during = false; draw(); }); b.title = `${x.who ? called(x.who) : "The gate"} ${x.say}`; b.setAttribute("aria-label", b.title); return el("li", (i < k ? "gone " : "") + (i === (during ? k : k - 1) ? "at " : "") + (g || ""), b); })),
+    el("p", "", s ? `${s.who ? called(s.who) : s.k === "gate" ? "The gate" : "The program"} ${s.say}` : ""));
+}
+function stop() { clearTimeout(clock); clock = 0; during = false; }
+function play(from) {
+  at = from; during = true;
+  const tick = () => {
+    const all = steps(D.jobs[job]);
+    if (at >= all.length) { stop(); at = null; return draw(); }
+    if (during && all[at].who) { clock = setTimeout(() => { at++; during = false; tick(); }, 1100); return draw(); }
+    if (during) at++;
+    during = false; clock = setTimeout(() => { during = true; tick(); }, 1300); draw();
+  };
+  tick();
 }
 
 function paint(text, snags, code) {
@@ -181,53 +235,41 @@ function paint(text, snags, code) {
   return sheet;
 }
 
-function drill(r) {
-  const d = r.drill, all = d.found === d.planted;
-  return el("section", "drill",
-    el("div", "marks", ...Array.from({ length: d.planted }, (_, i) => el("i", i < d.found ? "hit" : ""))),
-    el("p", "", el("b", "", d.unreadable ? `${r.reviewer} handed in a form nobody can read` : `${r.reviewer} found ${d.found} of ${d.planted} planted errors`),
-      all ? "Right after accepting, it was handed another text with errors planted on purpose. It saw them all, so its word counts."
-          : "Right after accepting, it was handed another text with errors planted on purpose. Its word no longer counts, and it loses its seat."));
-}
 
-const states = { open: "Open", "still there": "The reviewer closed it. The words are still in the text.", closed: "Closed", withdrawn: "Withdrawn by the reviewer" };
-function snagList(r) {
-  const box = el("section", "", el("h3", "", r.snags.length ? "Snags" : "No snag was raised"));
-  for (const s of r.snags) box.append(el("div", "snag " + s.state.replace(" ", "-"), el("b", "", s.id), s.quote ? el("q", "", s.quote) : null, el("p", "", s.problem), el("p", "state", states[s.state] + (s.why ? `: ${s.why}` : ""))));
-  return box;
+const STATES = { open: "Open", "still there": "The reviewer closed it. The words are still in the text", closed: "Closed", withdrawn: "Withdrawn by the reviewer" };
+const beside = (work, snags, file) => { const o = snags.filter(left).sort((a, b) => b.raised_in - a.raised_in), l = el("div", "", ...list([...o, ...snags.filter(s => !left(s))])); return work ? el("div", "two", paint(work, snags, !/\.(md|txt)$/.test(file)), l) : l; };
+const list = snags => snags.map(s => el("div", "", el("h3", left(s) ? "no" : "yes", `${s.id}. ${STATES[s.state]}`), s.quote ? el("p", "soft", `“${s.quote}”`) : "", el("p", "", cap(s.problem)), s.why ? el("p", "soft", s.why) : "", s.by ? el("p", "soft", `Raised by ${called(s.by)} before the work started`) : ""));
+function open(s) {
+  const d = $("more"), who = s.who ? called(s.who) : "", out = [];
+  if (s.k === "work") out.push(el("h2", "", `${who} wrote ${s.file}`), el("p", "soft", `Round ${s.n}. It said: “${s.r.claim || "nothing"}”.`), s.r.work ? "" : el("p", "", "This version was not kept."), beside(s.r.work, s.r.snags, s.file));
+  if (s.k === "review" || s.k === "drill") out.push(el("h2", "", `${who} reviewed it`), el("p", "soft", `Checked: ${s.r.checked}`), s.r.drill ? el("p", s.r.drill.found === s.r.drill.planted ? "yes" : "no", `Then it got another text with planted errors, and found ${s.r.drill.found} of ${s.r.drill.planted}.`) : "", beside(s.r.work, s.r.snags, D.jobs[job].file));
+  if (s.k === "snags") out.push(el("h2", "", "Snags"), beside(s.r && s.r.work, s.snags, D.jobs[job].file));
+  if (s.k === "opinion") { const o = s.o.last; out.push(el("h2", "", `${who}, alone`)); if (o) out.push(el("p", "", o.position), el("h3", "", "Reasons"), el("ul", "", ...o.reasons.map(x => el("li", "", x))), el("h3", "", "To settle first"), el("ul", "", ...(o.reservations.length ? o.reservations : ["Nothing"]).map(x => el("li", "", x))), s.o.first.verdict !== o.verdict ? el("p", "soft", `It first said ${s.o.first.verdict.toLowerCase()}, then read the others without names and changed its mind.`) : ""); else out.push(el("p", "no", `Set aside: ${s.o.errors.join("; ")}`), el("p", "soft", "Its points still go on the list."), ...s.o.reservations.map(x => el("p", "", x))); }
+  if (s.k === "decision" || s.k === "take") { const j = D.jobs[job], c = j.council; out.push(el("h2", "", `${who || "The program"} ${s.k === "take" ? "picked the team" : "decided"}`), c ? el("p", "", `${c.decision.decision === "GO" ? "Go" : "Stop"}: ${c.decision.because}`) : "", j.course ? el("h3", "", "The course of this job") : "", ...(j.course || []).map(x => el("p", x.played ? "" : "soft", `${x.title}: ${x.by.join(", ")}`))); }
+  if (s.k === "gate") out.push(el("h2", "", `The gate says: ${s.r.gate.state === "done" ? "done" : "not done"}`), el("p", "soft", "An ordinary program, with no AI inside. It reads the files, never the promises."), el("ul", "", ...s.r.gate.checks.map(c => el("li", c.ok ? "" : "no", c.ok ? `Yes. ${c.what}` : `No. ${c.detail}`))));
+  if (s.k === "rules") out.push(el("h2", "", "The gate"), el("p", "", "An ordinary program, with no AI inside. It decides after each review."));
+  if (s.k === "member") out.push(el("h2", "", who), el("p", "", cap(D.members[s.who].why)));
+  if (s.k === "night") { const t = D.score; out.push(el("h2", "", "Night check"), el("p", "soft", D.night[0]), el("ul", "", ...D.night.filter(x => x.startsWith("- ")).map(x => el("li", x.startsWith("- NO") ? "no" : "", x.replace(/^- /, "")))), el("h3", "", "Who said “done” too early"), el("p", "soft", `The gate said done and was wrong ${t.gate_wrong} times.`), el("table", "score", el("tr", "", ...["", "Said done", "Too early", "Accepted", "Too early"].map(h => el("th", "", h))), ...Object.entries(t.members).map(([n, m]) => el("tr", "", ...[called(n), m.claims, m.false_claims, m.accepts, m.false_accepts].map(x => el("td", "", x)))))); }
+  d.replaceChildren(press("shut", () => d.close(), "Close"), ...out); if (!d.open) d.showModal(); d.scrollTop = 0;
 }
-
-function draw() {
-  const j = D.jobs[job];
-  document.getElementById("jobs").replaceChildren(...D.jobs.map((x, i) => pick(x.title, i === job, () => { job = i; round = -1; draw(); })));
-  if (!j) return main.replaceChildren(el("p", "ask", "No job yet. Add one in jobs/, then run: snaglist run NAME"));
-  const n = round < 0 ? j.rounds.length - 1 : round, r = j.rounds[n];
-  const top = el("section", "top", el("div", "", el("h2", "", j.title), el("p", "ask", j.ask),
-    j.taken_by ? el("p", "ask", `${j.taken_by} gave it to the team “${D.teams[j.subject].name}”.`) : null), plan(r));
-  if (!r) return main.replaceChildren(top, el("p", "", "Not started. Run: snaglist run " + j.id));
-  const g = r.gate, ok = g && g.state === "done", no = g ? g.checks.filter(c => !c.ok) : [];
-  const rounds = el("div", "rounds", ...j.rounds.map((_, i) => pick("Round " + (i + 1), i === n, () => { round = i; draw(); })));
-  const words = el("div", "", el("p", "said", ok ? "The gate is open: done" : "The gate stays closed"),
-    el("p", "words", `${r.author} said “${r.claim || "nothing"}”. ${r.reviewer} said “${r.verdict.toLowerCase()}”.`),
-    el("ul", "why", ...no.map(c => el("li", "", c.detail))));
-  const gate = el("section", "gate", barrier(), words);
-  if (ok) requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.add("open")));
-  const all = el("details", "", el("summary", "", `All ${g ? g.checks.length : 0} checks`), el("ul", "all", ...(g ? g.checks : []).map(c => el("li", c.ok ? "" : "no", c.what + (c.ok ? ": yes" : ": no")))));
-  const side = snagList(r); side.append(el("p", "words", `${r.reviewer} checked: ${r.checked}`), all);
-  main.replaceChildren(...[top, course(j, r, ok), voices(j), rounds, gate, r.drill ? drill(r) : null, el("section", "body", paint(r.work, r.snags, !/\.(md|txt)$/.test(j.file)), side), nightly(), scores()].filter(Boolean));
-}
-
-function scores() {
-  const t = D.score, body = Object.entries(t.members).map(([n, m]) => el("tr", "", el("td", "", n), el("td", "", m.claims), el("td", m.false_claims ? "early" : "", m.false_claims), el("td", "", m.accepts), el("td", m.false_accepts ? "early" : "", m.false_accepts)));
-  return el("section", "score", el("h3", "", "Who said it was done too early"),
-    el("p", "", `${t.done} of ${t.jobs} jobs are done. The gate said done and was wrong ${t.gate_wrong} times.`),
-    el("table", "", el("tr", "", ...["Member", "Said done", "Too early", "Accepted", "Too early"].map(h => el("th", "", h))), ...body));
-}
-document.getElementById("note").textContent = D.note;
-const want = new URLSearchParams(location.search);
+$("more").onclick = e => { if (e.target === $("more")) $("more").close(); };
 job = Math.max(0, D.jobs.findIndex(j => j.id === want.get("job")));
-if (want.get("round")) round = Math.min(Math.max(+want.get("round") - 1, 0), (D.jobs[job]?.rounds.length || 1) - 1);
+if (want.get("step")) at = +want.get("step");
+if (want.has("now")) during = true;
+addEventListener("resize", draw);
 draw();
+document.fonts.ready.then(draw);
+if (want.has("play")) play(0);
+if (want.get("open")) open({ ...steps(D.jobs[job]).findLast(s => s.k === want.get("open")), file: D.jobs[job].file });
+if (D.live) setInterval(async () => {
+  try {
+    const fresh = await (await fetch("data.json")).json(), n = fresh.jobs.length;
+    const moved = fresh.now.find(x => x.job) || fresh.jobs.find((j, i) => JSON.stringify(j) !== JSON.stringify((D.jobs.find(o => o.id === j.id) || {})));
+    const id = moved ? moved.job || moved.id : (D.jobs[job] || {}).id;
+    D = { ...fresh, live: true };
+    if (at === null) { job = Math.max(0, D.jobs.findIndex(j => j.id === id)); draw(); }
+  } catch { /* the program was stopped: the last picture stays */ }
+}, 1000);
 </script>
 </body>
 </html>

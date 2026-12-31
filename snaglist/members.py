@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from . import live
+
 
 class Waiting(Exception):
     """An inbox member has not answered yet."""
@@ -22,11 +24,14 @@ def ask(root, name, member, ticket, prompt):
         box.mkdir(parents=True, exist_ok=True)
         reply = box / f"{ticket}.{name}.reply.md"
         if reply.is_file() and reply.stat().st_size:
+            live.gone(root, name, ticket)
             return reply.read_text("utf-8")
         asked = box / f"{ticket}.{name}.prompt.md"
         asked.write_text(prompt, "utf-8")
+        live.wait(root, name, ticket)
         raise Waiting(f"{name}: send {asked} and save the answer as {reply.name} in the same folder")
-    return run(name, member, prompt)
+    with live.busy(root, name, ticket, member.get("timeout", 300)):
+        return run(name, member, prompt)
 
 
 def run(name, member, prompt):

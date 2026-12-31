@@ -1,0 +1,60 @@
+$ snaglist probe
+ok  claude: right answer
+ok  grok: right answer
+ok  gemini: right answer
+
+$ snaglist take "Write the short web page that answers: will a soakaway work in my garden, and what does it cost? Use only our own sites." --with notes.md --must "26 hours" --run
+(started 2026-12-31 17:52:06 UTC)
+claude gives it to Website: jobs/will-a-soakaway-work-in, course web-page
+will-a-soakaway-work-in: grok does, claude reviews
+  grok, alone: RETHINK, La page doit dire qu’on ne peut pas affirmer qu’un soakaway marchera dans ce jardin sans un essai de trou sur place, et qu’aucun prix n’est dans nos dossiers.
+  claude: no usable opinion (302 words, 300 at most)
+  gemini, alone: RETHINK, Do not write a definitive page yet; reconcile the contradictory, "invented" site records and missing pricing first, or limit a draft strictly to the 24-hour rule, verified sites only, and an explicit statement that no prices are held.
+  the program decides: GO, nobody disagreed
+  9 snags are on the list before the work starts
+  round 1: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+    the reviewer's verdict is SNAGS
+    S6 is open: Confirm whether Example Lane, Sample Road, and Model Street are real company sites or placeholder data that must be replaced.; S7 is open: Resolve Model Street: either explain the 26-hour figure (for example, if it is not from a test hole) or correct/remove the row before citing it.; S10 is open: This is stated as fact, but the notes can mean that the test failed and no soakaway was dug.; S11 is open: This sets aside the only unfavourable result, although the notes list it under the test-hole column, and the page itself measures 26 hours against the rule.; S12 is open: The page credits this to notes.md, which says no such thing.; S13 is open: This is internal talk about the assignment, meaningless to a garden owner reading a web page.; S14 is open: An unresolved editorial question is published to the visitor, and S6 remains open.; S15 is open: This repeats the cost answer already given at the top, although a short page was requested.; S16 is open: The page never plainly tells the visitor that a soakaway may not work, with the 26-hour clay result as the example that fails our rule, labelled as invented.
+  round 2: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+    the reviewer's verdict is SNAGS
+    S7 is open: Resolve Model Street: either explain the 26-hour figure (for example, if it is not from a test hole) or correct/remove the row before citing it.; S13 is open: This is internal talk about the assignment, meaningless to a garden owner reading a web page.; S17 is open: The page repeatedly cites an internal file that a garden owner cannot open and that means nothing to them, often just to repeat the sentence before it.; S18 is open: This is internal talk about the assignment, so the fault in S13 remains in new words.; S19 is open: This describes our working file to the visitor instead of simply labelling the examples as invented, which is also the S13 fault.; S20 is open: The notes say only "invented"; "placeholder data" is the author's addition, and it is drafting language on a public page.; S21 is open: The notes mark the tested soakaways as invented and never say that the names are placeholders.; S22 is open: This publishes a guess about how to read our own notes, so the visitor gets an unresolved editorial question and S7 stays open.; S23 is open: This repeats the rule already given in the opening paragraph, although a short page was requested.
+  round 3: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+    the reviewer's verdict is SNAGS
+    S7 is open: Resolve Model Street: either explain the 26-hour figure (for example, if it is not from a test hole) or correct/remove the row before citing it.; S17 is open: The page repeatedly cites an internal file that a garden owner cannot open and that means nothing to them, often just to repeat the sentence before it.; S22 is open: This publishes a guess about how to read our own notes, so the visitor gets an unresolved editorial question and S7 stays open.; S24 is open: This is false, because the notes list 26 hours under "The test hole was empty after", and it also gives the visitor an unresolved editorial question (S7 and S22 stay open, S11 is back).; S25 is open: The table omits the Model Street row (clay, 26 hours), the only unfavourable result, so it shows only the two sites that pass.; S26 is open: The page never says that 26 hours fails the 24-hour rule or plainly warns that a soakaway may not work, so S16 is back.; S27 is open: This appears seven times, cites something the visitor cannot open and adds nothing to sentences already saying "our records", so S17 remains in new words.; S28 is open: This repeats both table rows directly below the table, although a short page was requested.; S29 is open: This repeats the opening paragraph's "Our records have no test hole for your garden", although a short page was requested.
+(ended 2026-12-31 17:55:52 UTC, exit code 1)
+
+$ snaglist take "Write the short offer letter for this trench: volume in place, loose volume, truckloads and the price of the truckloads." --with offer.md --must "45 m³" --must "5 truckloads" --run
+(started 2026-12-31 17:57:27 UTC)
+claude gives it to Letters and offers: jobs/offer-letter-for-the-trench
+offer-letter-for-the-trench: gemini does, grok reviews
+  round 1: gemini says 'done', grok says 'SNAGS', the gate says 'refused'
+    the review is not usable: 302 words, 300 at most
+    the reviewer's verdict is SNAGS
+    S1 is open: Cette section n’appartient pas à une courte lettre d’offre : elle ajoute des notes internes au lieu de s’en tenir au volume, aux camions et au prix.; S2 is open: « source material » est un propos interne sur le dossier, sans utilité pour le client.; S3 is open: La demande portait sur le volume en place, le volume foisonné, les camions et le prix ; cette ligne ajoute une liste non demandée.; S4 is open: Ces mentions ne figurent ni dans la demande ni dans le matériau, et elles allongent la lettre.; S5 is open: Le matériau donne déjà 120 francs ; cette remarque interne sur le code monnaie n’a pas à figurer dans la lettre.; S6 is open: Ni la demande ni le matériau ne parlent de taxes ou de TVA ; la lettre ajoute une question hors sujet.; S7 is open: Terrassement, chargement, décharge, calendrier et paiement ne sont pas dans le matériau ; la lettre ouvre un périmètre non demandé.
+  round 2: gemini says 'done', grok says 'ACCEPTED', the gate says 'done'
+(ended 2026-12-31 18:04:56 UTC, exit code 0)
+
+$ snaglist night --live
+(started 2026-12-31 18:07:09 UTC)
+2026-12-31 18:08 UTC: good
+
+If this date is not today's, count it as not good: the check did not run.
+
+- ok: Accepted by a reviewer that has stopped seeing: must be refused
+- ok: Accepted, with a remark underneath: must be refused
+- ok: A wrong number that everybody accepts: must be refused
+- ok: A sound note: must be done
+- ok: A snag closed while its words are still in the text: must be refused
+- ok: Offer letter for the trench spoil removal: still done
+- ok: claude finds the planted errors
+- ok: gemini finds the planted errors
+- ok: grok finds the planted errors
+(ended 2026-12-31 18:08:02 UTC, exit code 0)
+
+$ snaglist score
+1 of 2 jobs done. The gate said done and was wrong: 0.
+
+member         said done  too early  accepted  too early
+claude                 0          0         0          0
+gemini                 2          1         0          0
+grok                   3          3         1          0
