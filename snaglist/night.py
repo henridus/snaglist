@@ -36,22 +36,33 @@ def traps(root):
 
 
 def standing_dones(root):
-    out = []
-    for j in jobs.every(root):
-        if j.gate() and j.gate()["state"] == "done":
-            wrong = gate.verify(j) if not j.needs_run() else [w for w in gate.verify(j) if "--allow-run" not in w]
-            out.append((f"{j.spec['title']}: still done", not wrong, "; ".join(wrong)))
+    out, d = [], Path(root) / "jobs"
+    for p in sorted(d.iterdir()) if d.is_dir() else []:
+        if not (p / "gate.json").is_file():
+            continue
+        try:
+            j = jobs.Job(root, p.name)
+            if j.gate().get("state") == "done":
+                wrong = [w for w in gate.verify(j) if "--allow-run" not in w]
+                note = " (its own test was not run again)" if j.needs_run() else ""
+                out.append((f"{j.spec['title']}{note}: still done", not wrong, "; ".join(wrong)))
+        except (jobs.JobError, ValueError, KeyError) as e:
+            out.append((f"{p.name}: can be read", False, str(e)))
     return out
 
 
-def eyes(root, t):
+def eyes(root, t=None):
     """--live: every reviewer of a subject with a drill gets the planted errors now."""
-    out, seen = [], set()
+    out, seen, t = [], set(), t or table.load(root)
     for s in t["subjects"].values():
         for name in s["reviews"] if s.get("drill") else []:
-            if (name, s["drill"]) in seen or not table.standing(root, name)[0]:
+            if (name, s["drill"]) in seen:
                 continue
             seen.add((name, s["drill"]))
+            ok, why = table.standing(root, name)
+            if not ok:
+                out.append((f"{name} has a seat", False, why))
+                continue
             try:
                 r = drill.once(root, t, drill.Drill(root, s["drill"]), name, f"night-{table.stamp()[:10]}-{s['drill']}")
                 out.append((f"{name} finds the planted errors", not r["missed"], f"{r['found']} of {r['planted']}"))
@@ -61,8 +72,12 @@ def eyes(root, t):
 
 
 def run(root, live=False):
-    t = table.load(root)
-    checks = traps(root) + standing_dones(root) + (eyes(root, t) if live else [])
+    checks = []
+    for part in (traps, standing_dones, eyes) if live else (traps, standing_dones):
+        try:
+            checks += part(root)
+        except (table.TableError, jobs.JobError, OSError, ValueError, KeyError) as e:  # a broken check is not a good night
+            checks.append((f"{part.__name__.replace('_', ' ')}: can be checked", False, str(e)))
     bad = [c for c in checks if not c[1]]
     lines = [f"{table.stamp()[:16].replace('T', ' ')} UTC: {'good' if not bad else f'NOT GOOD, {len(bad)} to look at'}", "",
              "If this date is not today's, count it as not good: the check did not run.", ""]

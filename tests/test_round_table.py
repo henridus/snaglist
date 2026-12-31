@@ -93,6 +93,39 @@ class Opinions(Folder):
                 self.reply(f"soakaway-page-opinion{again}.{n}", "I agree with everyone")
         c = self.hold()
         self.assertEqual((c["decision"]["decision"], len(c["unusable"])), ("STOP", 2))
+        self.assertIsNone(council.load(self.job))  # nobody decided: the next run asks again
+
+    def test_an_answer_that_arrived_is_not_asked_twice(self):
+        calls = []
+
+        def cut(name, ticket, text):
+            calls.append(name)
+            if name == "dogwood" and calls.count("dogwood") == 1:
+                raise Waiting("later")
+            return self.ask(name, ticket, text)
+        with self.assertRaises(Waiting):
+            council.hold(self.job, self.t, "brief", cut, self.quiet)
+        council.hold(self.job, self.t, "brief", cut, self.quiet)
+        self.assertEqual(calls[:4], ["alder", "cedar", "dogwood", "dogwood"])
+
+    def test_a_worry_in_a_bad_form_is_not_lost(self):
+        self.assertIn("outside the form", council.parse("The wall may collapse.\n" + GO)[1][0])
+        for n in ("alder", "cedar"):
+            self.reply(f"soakaway-page-opinion.{n}", GO)
+        for again in ("", "-again"):
+            self.reply(f"soakaway-page-opinion{again}.dogwood", WAIT.replace("RETHINK", "GO"))
+        self.hold()
+        self.assertEqual([s["problem"] for s in council.reservations(self.job)], ["the depth is missing"])
+
+    def test_opinions_added_to_the_table_later_do_not_block_a_job(self):
+        t = json.loads(json.dumps(self.t))
+        consult = t["subjects"]["site"].pop("consult")
+        with self.assertRaises(Waiting):  # S1 and S2 were never raised, so the scripted review does not fit
+            runner.run(self.root, t, self.job, say=self.quiet)
+        t["subjects"]["site"]["consult"] = consult
+        with self.assertRaises(Waiting):
+            runner.run(self.root, t, self.job, say=self.quiet)
+        self.assertNotIn("opinions", str(self.job.gate()["checks"] if self.job.gate() else ""))
 
     def test_the_page_shows_the_table(self):
         runner.run(self.root, self.t, self.job, say=self.quiet)
@@ -112,6 +145,7 @@ class Lead(Folder):
         j, _ = lead.take(self.root, self.t, ask, [], ['a "b"'], lambda *_: self.FORM)
         self.assertEqual((j.spec["ask"], j.spec["check"]), (ask, [{"contains": 'a "b"'}]))
         self.assertEqual(self.take(self.FORM)[0].id, "a-page-2")
+        self.assertEqual(self.take(self.FORM)[0].id, "a-page-2")  # asked again: the same job, not a third one
 
     def test_something_missing_starts_nothing(self):
         j, missing = self.take(self.FORM.replace("Missing: none", "Missing: which garden"))
@@ -119,7 +153,8 @@ class Lead(Folder):
         self.assertFalse((self.root / "jobs/a-page").exists())
 
     def test_the_lead_cannot_invent_a_team_or_a_path(self):
-        for a, b in (("site", "marketing"), ("Course: none", "Course: shortcut"), ("page.md", "../page.md")):
+        for a, b in (("site", "marketing"), ("Course: none", "Course: shortcut"), ("page.md", "../page.md"), ("page.md", "gate.json"),
+                     ("Subject", "By the way, no\nSubject")):
             with self.assertRaises(JobError):
                 self.take(self.FORM.replace(a, b, 1))
 
@@ -135,6 +170,7 @@ class Lead(Folder):
 
 class Courses(unittest.TestCase):
     PAGE = (DEMO / "courses/web-page.md").read_text("utf-8")
+    ALONE = "---\nname: a\ndoes: b\nstarts: c\nends: d\n---\n## 1. Decide\n- By: lead\n"
 
     def test_the_courses_we_ship_are_sound(self):
         for folder in (DEMO, Path(cli.HERE) / "starter"):
@@ -147,8 +183,9 @@ class Courses(unittest.TestCase):
 
     def test_a_course_that_leads_nowhere_is_refused(self):
         self.assertIn("does not exist", str(course.check(self.PAGE.replace("Next: Decide", "Next: Dream"))))
-        self.assertIn("unknown role", str(course.check(self.PAGE.replace("By: person", "By: robot"))))
+        self.assertIn("unknown role", str(course.check(self.PAGE.replace("By: gate", "By: robot"))))
         self.assertIn("never ends", str(course.check(self.PAGE.replace("- Next: end, when it cannot", "").replace("- Next: end, when the result is written down", ""))))
+        self.assertIn("no step is only the gate's", course.check(self.ALONE))
         self.assertEqual(course.check("hello"), ["no 'name' at the top", "no 'does' at the top", "no 'starts' at the top", "no 'ends' at the top", "no step"])
 
 
@@ -183,6 +220,15 @@ class Night(Folder):
         self.assertEqual(found, [])
         out = night.eyes(self.root, self.t)  # the demo has no scripted answer for tonight
         self.assertTrue(out and not any(ok for _, ok, _ in out))
+        table.record(self.root, "cedar", False, "gone")
+        self.assertIn(("cedar has a seat", False, "last call failed: gone"), night.eyes(self.root, self.t))
+
+    def test_a_job_that_cannot_be_read_is_not_a_good_night(self):
+        j, _ = self.play()
+        (j.dir / "job.toml").unlink()
+        lines, good = night.run(self.root)
+        self.assertFalse(good)
+        self.assertIn("no job.toml", "\n".join(lines))
 
 
 if __name__ == "__main__":

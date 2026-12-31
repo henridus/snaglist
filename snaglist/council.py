@@ -5,6 +5,7 @@ so the gate cannot open over it.
 """
 import json
 import re
+import shutil
 
 from . import review
 from .table import stamp
@@ -25,18 +26,21 @@ Dissent: who disagreed and on what. Or: none"""
 
 
 def fields(text, names):
-    """Reads `Name: value` parts. A list under a name keeps one line per item. Returns (values, names seen twice)."""
-    out, twice, here = {}, [], None
+    """Reads `Name: value` parts. A list under a name keeps one line per item. Returns (values, faults of form)."""
+    out, faults, here = {}, [], None
     for line in text.splitlines():
         line = re.sub(r"^[\s>#*]+(?=(?:" + "|".join(names) + r")\b)", "", line).strip()
         m = re.match(r"(" + "|".join(names) + r")\**\s*:\s*\**\s*(.*)", line)
         if m:
             here = m.group(1)
-            twice += [here] if here in out else []
+            faults += [f"{here} appears twice"] if here in out else []
             out[here] = m.group(2).strip()
-        elif here and line and not line.startswith("```"):
-            out[here] = (out[here] + "\n" + line).strip()
-    return out, twice
+        elif line and not line.startswith("```"):
+            if here:
+                out[here] = (out[here] + "\n" + line).strip()
+            else:
+                faults.append(f"outside the form: {line[:80]}")
+    return out, faults
 
 
 def items(value):
@@ -46,8 +50,8 @@ def items(value):
 
 def parse(text):
     """Returns (opinion, errors). A GO that hides a reservation is sent back, like an accepted work with a remark."""
-    f, twice = fields(text, FIELDS)
-    errors = [f"{k} is missing" for k in FIELDS if not f.get(k)] + [f"{k} appears twice" for k in twice]
+    f, faults = fields(text, FIELDS)
+    errors = [f"{k} is missing" for k in FIELDS if not f.get(k)] + faults
     o = {"position": f.get("Position", ""), "reasons": items(f.get("Reasons", "")), "risk": f.get("Risk", ""),
          "reservations": items(f.get("Reservations", "")), "change": f.get("Would change my mind", ""),
          "verdict": f.get("Verdict", "").strip("*. ").upper()}
@@ -65,8 +69,8 @@ def parse(text):
 
 
 def parse_decision(text):
-    f, twice = fields(text, ("Decision", "Because", "Dissent"))
-    errors = [f"{k} is missing" for k in ("Decision", "Because", "Dissent") if not f.get(k)] + [f"{k} appears twice" for k in twice]
+    f, faults = fields(text, ("Decision", "Because", "Dissent"))
+    errors = [f"{k} is missing" for k in ("Decision", "Because", "Dissent") if not f.get(k)] + faults
     d = {"decision": f.get("Decision", "").strip("*. ").upper(), "because": f.get("Because", ""), "dissent": f.get("Dissent", "")}
     if f.get("Decision") and d["decision"] not in ("GO", "STOP"):
         errors.append(f"unknown decision {d['decision']!r}")
@@ -81,11 +85,13 @@ def load(job):
 def reservations(job):
     """What the opinions left open, as snags raised before round 1. A reservation repeated word for word counts once."""
     c, seen, out = load(job), set(), []
-    for o in (c or {}).get("opinions", []):
-        for text in o["last"]["reservations"]:
+    given = [(o["by"], o["last"]["reservations"]) for o in (c or {}).get("opinions", [])]
+    given += [(o["by"], o.get("reservations", [])) for o in (c or {}).get("unusable", [])]  # a bad form does not hide a worry
+    for by, texts in given:
+        for text in texts:
             if review.norm(text) not in seen:
                 seen.add(review.norm(text))
-                out.append({"id": f"S{len(out) + 1}", "raised_in": 0, "state": "open", "quote": "", "problem": text, "by": o["by"]})
+                out.append({"id": f"S{len(out) + 1}", "raised_in": 0, "state": "open", "quote": "", "problem": text, "by": by})
     return out
 
 
@@ -108,7 +114,7 @@ def sent_back(errors):
 
 
 def decision_prompt(job, brief, opinions):
-    return f"""You are the project lead. You do not do the work and you cannot call it done. The members below disagree.
+    return f"""You are the project lead. You do not do the work and you cannot call it done. The members below do not all say go.
 Decide whether the work starts. Do not count votes: weigh the reasons. Their reservations stay on the list whatever you decide,
 and the work will not pass until each one is settled. Say STOP only if the work cannot be done with this material.
 
@@ -131,24 +137,38 @@ def twice(call, name, ticket, make, read):
     return raw.strip(), parsed, errors
 
 
-def hold(job, table, brief, call, say=print):
-    """Asks everyone alone. Only when they disagree: one round where each reads the others, then the lead decides."""
+def hold(job, table, brief, ask, say=print):
+    """Asks everyone alone. If their verdicts differ, each reads the others once. If not everyone says go, the lead decides."""
     from .runner import fence  # the runner uses this module too
+    heard = job.dir / "opinions"
+
+    def call(name, ticket, text):
+        """An answer is kept as soon as it arrives: an interrupted round does not ask, or pay, twice."""
+        p = heard / f"{ticket}.{name}.md"
+        if not p.is_file():
+            answer = ask(name, ticket, text)
+            heard.mkdir(exist_ok=True)
+            p.write_text(answer, "utf-8")
+        return p.read_text("utf-8")
+
     names, kept, lost = table["subjects"][job.spec["subject"]]["consult"], [], []
     for name in names:
         raw, o, errors = twice(call, name, f"{job.id}-opinion", lambda e: prompt(job, brief, errors=e), parse)
         if errors:
-            lost.append({"by": name, "errors": errors, "raw": raw})
+            lost.append({"by": name, "errors": errors, "raw": raw, "reservations": o["reservations"]})
             say(f"  {name}: no usable opinion ({errors[0]})")
         else:
             kept.append({"by": name, "family": table["members"][name]["family"], "first": o, "last": o})
             say(f"  {name}, alone: {o['verdict']}, {o['position']}")
+    fault = ""
     out = {"asked": names, "opinions": kept, "unusable": lost, "at": stamp(), "decision": None}
     if len({o["family"] for o in kept}) < 2:
-        out["decision"] = {"by": "", "decision": "STOP", "because": "fewer than two families gave a usable opinion", "dissent": "none"}
-    elif len({o["first"]["verdict"] for o in kept}) > 1:
-        say("  they disagree: each reads the others, without names")
-        for o in kept:
+        fault = "fewer than two families gave a usable opinion"
+    elif lost or any(o["first"]["verdict"] != "GO" for o in kept):
+        differ = len({o["first"]["verdict"] for o in kept}) > 1
+        if differ:
+            say("  they disagree: each reads the others, without names")
+        for o in kept if differ else []:
             others = [fence("another answer", show(x["first"])) for x in kept if x is not o]
             _, new, errors = twice(call, o["by"], f"{job.id}-opinion-2", lambda e: prompt(job, brief, others, e), parse)
             if not errors:
@@ -157,14 +177,18 @@ def hold(job, table, brief, call, say=print):
         lead = table.get("lead")
         if lead:
             view = "\n".join(fence(f"opinion of {o['by']}", show(o["last"])) for o in kept)
+            view += "\n".join(fence(f"opinion of {o['by']}, not in the form", o["raw"]) for o in lost)
             _, d, errors = twice(call, lead, f"{job.id}-decision",
                                  lambda e: decision_prompt(job, brief, view) + (sent_back(e) if e else ""), parse_decision)
-            out["decision"] = {"by": lead, **d} if not errors else \
-                {"by": lead, "decision": "STOP", "because": f"the lead's form cannot be read: {errors[0]}", "dissent": "none"}
+            out["decision"] = {"by": lead, **d}
+            fault = f"the lead's form cannot be read: {errors[0]}" if errors else ""
         else:
-            out["decision"] = {"by": "", "decision": "STOP", "because": "they disagree, and the table has no lead to decide", "dissent": "none"}
+            fault = "not everyone says go, and the table has no lead to decide"
     else:
-        out["decision"] = {"by": "", "decision": "GO", "because": "nobody disagreed", "dissent": "none"}
+        out["decision"] = {"by": "", "decision": "GO", "because": "everyone says go", "dissent": "none"}
+    if fault:  # nobody decided anything, so nothing is kept: the next run asks again
+        shutil.rmtree(heard, ignore_errors=True)
+        return {**out, "decision": {"by": "", "decision": "STOP", "because": fault, "dissent": "none"}}
     d = out["decision"]
     say(f"  {d['by'] or 'the program'} decides: {d['decision']}, {d['because']}")
     (job.dir / "council.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", "utf-8")

@@ -32,7 +32,8 @@ Would this test pass even without the repair?
 - Next: Back in service, when it says done
 
 ## 5. Back in service
-- By: person
+- By: lead
+- Asks: the person, only if it cannot be undone, costs money or reaches a customer
 - Next: See it break, when it still does not work for real
 - Next: end, when it was seen working where it broke
 

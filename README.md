@@ -48,7 +48,7 @@ It plays five small jobs and writes `snaglist-demo/snaglist.html`, the page in t
 
 ### They disagree first
 
-Every member answers alone, on a short form. If they disagree, each reads the others without names and may change its mind once. Then the lead decides and says why. Nobody votes.
+Every member answers alone, on a short form. If their answers differ, each reads the others without names and may change its mind once. Unless everyone says go, the lead then decides and says why. Nobody votes.
 
 A reservation goes on the snag list **before the first line is written**. The gate waits for it.
 
@@ -89,6 +89,8 @@ So the one that checks the others was tested too, with a page that had four erro
 
 ![The same letter twice: four errors circled in orange on the left, "Nothing to report" stamped on the right](docs/same-page.jpg)
 
+The picture shows it with an invented letter. The real page stays private.
+
 - **29 December, evening.** It found all four.
 - **30 December, morning. The same page.** It found none. Its report said it had read the file in full, and ended with "nothing to report".
 
@@ -103,8 +105,14 @@ pip install git+https://github.com/henridus/snaglist
 mkdir my-table && cd my-table
 snaglist init          # a table, a first job, three courses, five traps
 snaglist probe         # who really answers?
-snaglist take "Write the offer for the trench" --with site.md --must "38.4 m³" --run
+snaglist run first-job # the small job that comes with it
 snaglist page          # writes snaglist.html
+```
+
+Then give it your own. Write the facts in a file, here `site.md`:
+
+```
+snaglist take "Write the offer for the trench" --with site.md --must "38.4 m³" --run
 snaglist night         # exit code 1 if something slips through
 ```
 
@@ -154,7 +162,7 @@ In a script or in CI, use the gate alone: `snaglist gate JOB --json`. Exit code 
 
 A course is one page in `courses/`: write a web page, repair a breakdown, stop the damage. Each step says who does it and where it leads. `snaglist courses` refuses a course that turns in circles, or that can end without a review and the gate.
 
-The program plays the steps of the lead, the team, the reviewer and the gate. What comes after the gate, such as putting a page online, it only lists: that is for you.
+The program plays the steps of the lead, the team, the reviewer and the gate. What comes after the gate, such as putting a page online, it only lists, with what to ask you first.
 
 </details>
 
@@ -178,14 +186,14 @@ The program plays the steps of the lead, the team, the reviewer and the gate. Wh
 5. **A snag quotes the exact words that are wrong**, and closes when they are gone. If they come back, so does the snag.
 6. **A reviewer that accepts is drilled at once.** The starter comes with one text; write your own, because a text that never changes ends up known.
 7. **Only the gate writes "done".** It checks the families, the forms, the snags, and what you asked for before the work started.
-8. **"Done" can be lost.** The gate keeps a fingerprint of every file it relied on.
+8. **"Done" can be lost.** The gate keeps a fingerprint of every file of the job it relied on.
 9. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
 
 ## With real AIs
 
 - **The round table itself: being tried live on 31 December 2026.** Until the result is written here, take it as tested with scripted replies only.
-- **Nine jobs, on 30 December, before the drill and the round table existed: seven done, two refused.** Both refusals showed the same fault in the program, corrected since.
-- **Fifteen drills: fourteen found all four errors.** The fifteenth handed in a form the program could not use. Nobody was caught blind that day: the text is short, and these three do well on it.
+- **Nine jobs, on 30 December, before the drill and the round table existed: seven done, two refused.** Both refusals met the same fault in the program, corrected since.
+- **Fifteen drills, on 30 December: fourteen found all four errors.** The fifteenth handed in a form the program could not use. Nobody was caught blind that day: the text is short, and these three do well on it.
 - **One full exchange, unedited**, is in [`examples/recorded`](examples/recorded): ChatGPT writes an offer from a request with two traps, Grok recomputes it. Check it yourself: `python3 -m snaglist --root examples/recorded verify three-trenches`
 
 All the sites are invented. [Every run, what broke, and what changed](examples/live-runs.md).
@@ -200,7 +208,7 @@ All the sites are invented. [Every run, what broke, and what changed](examples/l
 - **Fingerprints are not signatures.** A program that can write to the whole folder can forge the whole folder.
 - **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust.
 - **It costs calls.** A job with three opinions that disagree makes thirteen, as in the demo: the lead twice, six opinions, two works, two reviews and a drill. Leave `consult` out for small jobs.
-- **What has been tested:** the 94 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
+- **What has been tested:** the 98 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
 
 To let models debate and vote, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
 

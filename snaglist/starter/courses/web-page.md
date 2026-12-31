@@ -37,7 +37,8 @@ Read it as the person who typed the question. Is every fact really in the materi
 - Next: Put online, when it says done
 
 ## 6. Put online
-- By: person
+- By: lead
+- Asks: the person before it goes online, unless the request already says so
 
 ## 7. Look again
 - By: team

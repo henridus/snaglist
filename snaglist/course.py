@@ -7,6 +7,7 @@ The format, and the idea of refusing a course that can end unchecked, follow the
     - By: team                         one or more of lead, team, reviewer, gate, person
     - Next: Review, when it is written one line per way out; without it, the step below; `end` is the end
     - Changes: nothing                 for a step that only looks
+    - Asks: the person, when ...       what the person decides in this step
 """
 import re
 from pathlib import Path
@@ -28,11 +29,12 @@ def parse(text):
     steps = []
     for block in re.split(r"^## ", text, flags=re.M)[1:]:
         title, _, rest = block.partition("\n")
-        lines = re.findall(r"^- (By|Next|Changes): *(.+)$", rest, re.M)
-        words = re.sub(r"^- (By|Next|Changes):.*\n?", "", rest, flags=re.M).strip()
+        lines = re.findall(r"^- (By|Next|Changes|Asks): *(.+)$", rest, re.M)
+        words = re.sub(r"^- (By|Next|Changes|Asks):.*\n?", "", rest, flags=re.M).strip()
         steps.append({"id": key(title), "title": re.sub(r"^\d+\.\s*", "", title.strip()), "text": words,
                       "by": [w.strip() for k, v in lines if k == "By" for w in v.split(",")],
                       "next": [key(v.split(",")[0]) for k, v in lines if k == "Next"],
+                      "asks": next((v for k, v in lines if k == "Asks"), ""),
                       "looks": any(k == "Changes" and v.strip(" .") == "nothing" for k, v in lines)})
     for i, s in enumerate(steps):
         s["next"] = s["next"] or [steps[i + 1]["id"] if i + 1 < len(steps) else "end"]
@@ -63,6 +65,7 @@ def check(text):
         bad += [] if s["by"] else [f"{s['title']}: nobody does it"]
         bad += [f"{s['title']}: unknown role {w!r}" for w in s["by"] if w not in WHO]
         bad += [f"{s['title']} leads to a step that does not exist: {n}" for n in s["next"] if n != "end" and n not in by_id]
+    bad += [f"no step is only the {guard}'s" for guard in ("reviewer", "gate") if not any(s["by"] == [guard] for s in steps)]
     if bad:
         return bad
     reached = reach(by_id, steps[0]["id"])
@@ -104,6 +107,6 @@ def review_step(c):
 
 
 def after_gate(c):
-    """What is left to do once the gate says done, in order: (step, who)."""
+    """What is left to do once the gate says done, in order: (step, who, what to ask)."""
     at = next((i for i, s in enumerate(c["steps"]) if s["by"] == ["gate"]), len(c["steps"]))
-    return [(s["title"], ", ".join(s["by"])) for s in c["steps"][at + 1:]]
+    return [(s["title"], ", ".join(s["by"]), s["asks"]) for s in c["steps"][at + 1:]]

@@ -133,7 +133,8 @@ def run(root, table, job, allow_run=False, say=print):
     if consult and not first:
         c = council.load(job) or council.hold(job, table, brief(job), lambda *a: call(root, table, *a), say)
         if c["decision"]["decision"] != "GO":
-            raise Stopped(f"{job.id} does not start: {c['decision']['because']}")
+            raise Stopped(f"{job.id} does not start: {c['decision']['because']}"
+                          + (f". To ask again, delete {job.dir / 'council.json'} and {job.dir / 'opinions'}" if council.load(job) else ""))
     n = 0
     while n < job.max_rounds + sum(blind(job, i) for i in range(1, n + 1)):  # a blind review costs the author nothing
         n += 1
@@ -147,7 +148,7 @@ def run(root, table, job, allow_run=False, say=print):
                 work, claim = split_claim(call(root, table, author, f"{job.id}-{n}-work", work_prompt(job, n)))
             job.save(n, author=author, author_family=table["members"][author]["family"], reviewer=reviewer,
                      reviewer_family=table["members"][reviewer]["family"], claim=claim, worked_at=stamp(),
-                     consulted=bool(consult))
+                     consulted=council.load(job) is not None)
             job.work_path(n).write_text(work, "utf-8")
         reviewer, claimed = job.record(n)["reviewer"], job.record(n).get("claim", "")
         if any(m not in table["members"] for m in (author, reviewer)):
@@ -170,8 +171,8 @@ def run(root, table, job, allow_run=False, say=print):
                 if not c["ok"]:
                     say(f"    {c['detail']}")
             if g["state"] == "done":
-                for title, who in course.after_gate(steps(job)) if steps(job) else []:
-                    say(f"  still to do: {title}, by the {who}")
+                for title, who, asks in course.after_gate(steps(job)) if steps(job) else []:
+                    say(f"  still to do: {title}, by the {who}" + (f". Ask {asks}" if asks else ""))
                 break
     return job.gate()
 

@@ -8,6 +8,9 @@ from pathlib import Path
 from . import council, review
 
 
+TAKEN = ("round.json", "review.md", "gate.json")
+
+
 class JobError(ValueError):
     pass
 
@@ -32,6 +35,8 @@ class Job:
             raise JobError(f"{ident}/job.toml: missing {', '.join(missing)}")
         if not re.fullmatch(r"[\w][\w.-]*", self.spec["deliverable"]):
             raise JobError(f"{ident}/job.toml: deliverable must be a plain file name")
+        if self.spec["deliverable"].casefold() in TAKEN:
+            raise JobError(f"{ident}/job.toml: {self.spec['deliverable']} is a name the program uses itself")
         for c in self.spec.get("check", []):
             if len(c) != 1 or next(iter(c)) not in ("contains", "lacks", "run"):
                 raise JobError(f"{ident}/job.toml: a check is one of contains, lacks, run")

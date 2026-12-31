@@ -1,11 +1,12 @@
 """The project lead: an AI that reads a request and says which team takes it. It does none of the work."""
+import hashlib
 import json
 import re
 import shutil
 from pathlib import Path
 
 from . import council, course
-from .job import Job, JobError
+from .job import TAKEN, Job, JobError, every
 
 FORM = """Subject: one name from the list of teams
 Course: one name from the list of courses. Or: none
@@ -38,8 +39,8 @@ Answer with this form only:
 
 
 def read(root, table, text):
-    f, twice = council.fields(text, KEYS)
-    errors = [f"{k} is missing" for k in KEYS if not f.get(k)] + [f"{k} appears twice" for k in twice]
+    f, faults = council.fields(text, KEYS)
+    errors = [f"{k} is missing" for k in KEYS if not f.get(k)] + faults
     if errors:
         return f, errors
     f = {k: v.strip("*` ") for k, v in f.items()}
@@ -51,6 +52,8 @@ def read(root, table, text):
         errors.append(f"{f['Course']!r} is not a course")
     if not re.fullmatch(r"[\w][\w.-]*\.\w+", f["File"]):
         errors.append(f"{f['File']!r} is not a plain file name")
+    elif f["File"].casefold() in TAKEN:
+        errors.append(f"{f['File']!r} is a name the program uses itself")
     return f, errors
 
 
@@ -66,7 +69,13 @@ def take(root, table, request, files, must, call):
             p.read_text("utf-8")
         except UnicodeDecodeError:
             raise JobError(f"{p} is not a text file; materials must be text") from None
-    ticket = "take-" + "-".join(re.findall(r"[a-z0-9]+", request.lower())[:6])
+    if len({p.name.casefold() for p in files}) < len(files):
+        raise JobError("two files have the same name")
+    whole = "\0".join([request] + [f"{p.name}\0{p.read_text('utf-8')}" for p in files])
+    ticket = "-".join(["take", *re.findall(r"[a-z0-9]+", request.lower())[:4], hashlib.sha256(whole.encode("utf-8")).hexdigest()[:6]])
+    for j in every(root):  # the same request with the same facts: carry on with the job it already has
+        if j.spec.get("ticket") == ticket:
+            return j, ""
     _, f, errors = council.twice(call, table["lead"], ticket, lambda e: prompt(root, table, request, files, e),
                                  lambda text: read(root, table, text))
     if errors:
@@ -84,7 +93,7 @@ def take(root, table, request, files, must, call):
         shutil.copyfile(p, folder / "materials" / p.name)
     q = lambda s: json.dumps(s, ensure_ascii=False)  # a JSON string is also a TOML string
     lines = [f"title = {q(f['Title'])}", f"subject = {q(f['Subject'])}"] + ([f"course = {q(f['Course'])}"] if f["Course"] else []) + \
-            [f"taken_by = {q(table['lead'])}", f"ask = {q(request)}", f"deliverable = {q(f['File'])}", "rounds = 3", "",
+            [f"taken_by = {q(table['lead'])}", f"ticket = {q(ticket)}", f"ask = {q(request)}", f"deliverable = {q(f['File'])}", "rounds = 3", "",
              "# What must be true whatever the AIs say. Work it out yourself before the work starts.",
              "# [[check]]", '# contains = "the result you expect"', ""] + \
             [x for m in must for x in ("[[check]]", f"contains = {q(m)}", "")]

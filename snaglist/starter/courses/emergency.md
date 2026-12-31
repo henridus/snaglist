@@ -8,6 +8,7 @@ ends: it works again where it was stuck, and the real repair is written down as 
 
 ## 1. Stop
 - By: team
+- Asks: the person, only if going back loses data
 
 Go back to what worked. If that is impossible, the smallest safe repair. Nothing else in this change.
 
@@ -24,7 +25,7 @@ One question only: does it stop the damage, and do nothing more?
 - Next: Back in service, when it says done
 
 ## 4. Back in service
-- By: person
+- By: lead
 - Next: Stop, when the damage goes on
 - Next: end, when it was seen working
 
