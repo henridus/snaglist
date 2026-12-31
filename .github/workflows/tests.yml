@@ -4,10 +4,18 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python: ["3.11", "3.13"]
+        include:
+          - os: windows-latest # reads files another way, and found a real fault
+            python: "3.13"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,3 +24,6 @@ jobs:
       - run: python -m unittest
       - run: python -m snaglist demo
       - run: python -m snaglist --root examples/recorded verify three-trenches
+      - name: break it on purpose
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: python tests/sabotage.py

@@ -1,0 +1,68 @@
+"""Breaks Snaglist on purpose, one rule at a time, and says which test notices. A test that never fails protects nothing.
+
+    python3 tests/sabotage.py             all of them; exit code 1 if one goes unseen
+    python3 tests/sabotage.py --tests tests.test_snaglist     what an older set of tests would have seen
+"""
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+# rule, what goes wrong for the user, file, the right line, the broken line
+BUGS = [
+    ("R1", "an AI may approve work from its own company", "gate.py", "all(families) and families[0] != families[1]", "all(families)"),
+    ("R4", "a snag closes although its wrong words are still in the text", "review.py",
+     'if s["state"] == "closed" and s["quote"] and says(work, s["quote"]):', "if False:"),
+    ("R5", "a reviewer that missed planted errors still opens the gate", "gate.py", 'd and not d["missed"]', "True"),
+    ("R7", "a file changed after the decision is not noticed", "gate.py", "if old[f] != new[f]", "if False"),
+    # The next five were pointed out by mutmut on 31 December 2026: the 48 tests of the time let every one of them through.
+    ("R6", "a test that crashes or never ends counts as passed", "gate.py", "return False, str(e)", "return True, str(e)"),
+    ("R6", "a fact the person asked for is missing, and the gate opens", "gate.py",
+     'add(f"The text says “{value}”", review.says(work, value),', 'add(f"The text says “{value}”", True,'),
+    ("R3", "a review nobody can read counts as a good one", "gate.py", 'add("The review follows the form", not errors,',
+     'add("The review follows the form", True,'),
+    ("R1", "a job that nobody reviewed is done", "gate.py", 'add("There is a reviewed work", False,', 'add("There is a reviewed work", True,'),
+    ("R2", "a member that has never answered is trusted", "table.py", 'return False, "never probed"', 'return True, "never probed"'),
+]
+
+
+def attempt(bug, tests):
+    """Returns the names of the tests that fail once the bug is in."""
+    rule, what, file, right, wrong = bug
+    with tempfile.TemporaryDirectory(prefix="snaglist-sabotage-") as d:
+        copy = Path(d) / "copy"
+        shutil.copytree(HERE, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", "docs"))
+        p = copy / "snaglist" / file
+        text = p.read_text("utf-8")
+        if text.count(right) != 1:
+            raise SystemExit(f"sabotage is out of date: {file} has {text.count(right)} times {right!r}")
+        p.write_text(text.replace(right, wrong), "utf-8")
+        done = subprocess.run([sys.executable, "-m", "unittest", *tests], cwd=copy, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=300, stdin=subprocess.DEVNULL)
+    return sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)))
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    a.add_argument("--tests", nargs="*", default=[])
+    tests = a.parse_args().tests
+    sys.stdout.reconfigure(encoding="utf-8")
+    if attempt(("", "", "gate.py", '"""The gate.', '"""The gate.'), tests):
+        raise SystemExit("the tests already fail without any bug: repair that first")
+    unseen = 0
+    with ThreadPoolExecutor(4) as pool:
+        for bug, seen in zip(BUGS, pool.map(lambda b: attempt(b, tests), BUGS)):
+            unseen += not seen
+            print(f"{'seen  ' if seen else 'UNSEEN'} {bug[0]:4} {bug[1]}" + (f"\n            by {', '.join(seen[:3])}"
+                  + (f" and {len(seen) - 3} more" if len(seen) > 3 else "") if seen else ""))
+    print(f"\n{len(BUGS) - unseen} of {len(BUGS)} bugs seen")
+    return 1 if unseen else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

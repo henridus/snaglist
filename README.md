@@ -114,8 +114,12 @@ The facts go in `materials/`. In a script or in CI, use the gate alone: `snaglis
 - **Fingerprints are not signatures.** They catch changes and careless forgeries. A program that can write to the whole folder can forge the whole folder.
 - **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust. Such code can also cheat your test, for example by ending the program early.
 - **It is not a council.** Models do not vote here. If you want them to debate, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
-- **What has been tested:** the 48 tests, the demo, the recorded exchange, the nine live jobs and the fifteen live drills, [all listed here](examples/live-runs.md). The drill was run live on its own; inside a job it has only been tested with scripted replies. The starter commands for Claude and ChatGPT were used live. Grok was called through T3 Code, and through Cursor for the recorded exchange: its own command was only checked against the Grok CLI 1.0.122, because that CLI is not installed and signed in where my AIs run. If a command fails, `probe` tells you.
+- **What has been tested:** the 70 tests, the demo, the recorded exchange, the nine live jobs and the fifteen live drills, [all listed here](examples/live-runs.md). The drill was run live on its own; inside a job it has only been tested with scripted replies. The starter commands for Claude and ChatGPT were used live. Grok was called through T3 Code, and through Cursor for the recorded exchange: its own command was only checked against the Grok CLI 1.0.122, because that CLI is not installed and signed in where my AIs run. If a command fails, `probe` tells you.
 - **It can refuse a right text.** That happened twice in the nine live jobs, when a reviewer quoted words that were allowed to stay. The form and the program were corrected since; it can still happen, and a wrong refusal costs less than a wrong "done".
+
+## How this repository lets AIs change it
+
+**[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python tests/sabotage.py`** then breaks the program in nine ways, on purpose, and shows which tests notice. Our first set of tests noticed four of the nine; this one notices all nine. The idea comes from Lauren Tan's software factory. We tried more of it and kept the part that found something.
 
 ## Planned: the round table
 

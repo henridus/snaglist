@@ -1,0 +1,30 @@
+# For any AI that works in this repository
+
+Read this table, not a longer text. Each rule is held by a test; the test says what is wrong and what to do.
+
+| Rule | What it says | Held by |
+|---|---|---|
+| R1 | Only `gate.close` writes "done", on a work reviewed by another family | `test_R1_only_the_gate_writes_done` `test_same_family_is_refused` `test_R1_a_job_nobody_reviewed_is_not_done` |
+| R2 | A member is called only if it proved less than 7 days ago that it answers | `test_unproven_failed_or_stale_members_are_skipped` `test_R2_a_member_never_probed_is_not_trusted` |
+| R3 | A review is a form; a remark written beside it sends it back | `test_no_remark_can_hide` `test_R3_an_unusable_form_is_a_refusal` |
+| R4 | A snag closes when the reviewer closes it and the wrong words are gone | `test_a_closed_snag_stays_while_the_words_stay` `test_R4_an_empty_quote_is_never_found` |
+| R5 | A reviewer that accepts is drilled at once | `test_a_blind_reviewer_opens_nothing` `test_no_done_while_the_drill_is_missing` |
+| R6 | No model behind the gate; what the person asked for is checked by the program | `test_R6_the_gate_never_imports_what_calls_a_model` `test_R6_a_missing_fact_is_a_refusal` `test_R6_a_test_that_cannot_start_or_never_ends_is_a_failure` |
+| R7 | "Done" is lost when a file it relied on changes | `test_done_falls_when_anything_changes` `test_R7_done_is_lost_when_a_test_file_changes` |
+| R8 | The author is never told the expected words | `test_expected_words_are_never_told_to_the_author` |
+| R9 | Python standard library only | `test_R9_standard_library_only` |
+| R10 | Every text is opened as utf-8, or Windows breaks it | `test_R10_every_text_is_opened_as_utf8` |
+| R11 | The README gives the real number of tests | `test_R11_the_readme_counts_the_tests_right` |
+| R12 | A rule in this table has a test, or it goes | `test_R12_every_rule_names_a_test_that_exists` |
+
+## Before you say a change is ready
+
+- `python3 -m unittest`
+- `python3 tests/sabotage.py`: a new rule comes with a bug that breaks it, and a test that sees it.
+- `main` moves only when GitHub's own runs of that commit are green.
+
+## Three things no test can hold
+
+- No real job, client, address or key in this repository, even as an example.
+- A person decides when it becomes public.
+- When a rule here annoys you, change one, and compare both versions on the same cases without telling the judge which is which. Keep it only if it wins.

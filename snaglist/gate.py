@@ -19,7 +19,8 @@ def run_check(job, work, command):
             shutil.copytree(job.dir / "checks", d, dirs_exist_ok=True)
         shutil.copyfile(work, Path(d) / job.spec["deliverable"])
         try:
-            p = subprocess.run(command, cwd=d, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+            p = subprocess.run(command, cwd=d, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=60, stdin=subprocess.DEVNULL)
         except (OSError, subprocess.TimeoutExpired) as e:
             return False, str(e)
     lines = (p.stdout + p.stderr).strip().splitlines()
