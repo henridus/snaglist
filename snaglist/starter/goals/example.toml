@@ -1,0 +1,31 @@
+# A goal is a big piece of work: days, several jobs. Copy this file under another name; the night check never reads this one.
+title = "The website answers customers"
+ask = "Your exact words"
+owner = "claude"
+started = 2027-01-04
+quiet_days = 1            # more days than this without a real trial, and the night check says so
+
+[[trials]]                # what was really tried; whole = true when it was the whole thing, from end to end
+on = 2027-01-05
+what = "a stranger asked a question on the page"
+whole = true
+result = "the answer came, without the price"
+
+[[changes]]               # anything that moves away from your words; without your yes, it comes back every morning
+what = "no price on the page"
+why = "our records hold none"
+yes = "5 January: leave the price out"
+
+[[holds]]                 # what waits, why, and until when
+what = "the photo"
+why = "it is being taken on site"
+until = 2027-01-08
+
+[[dates]]                 # every date ever promised; none before the whole was tried once
+said_on = 2027-01-05
+was = 2027-01-10
+now = 2027-01-10
+
+# At the end:
+# done = true
+# job = "the-job"         # the gate must have accepted it, and must still accept it

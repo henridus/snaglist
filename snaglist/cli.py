@@ -4,7 +4,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, course, drill, gate, job as jobs, lead, night, page, runner, score, table
+from . import __version__, again, course, drill, enclosure, gate, job as jobs, lead, night, page, runner, score, table
 from .members import CallFailed, Waiting
 
 HERE = Path(__file__).resolve().parent
@@ -40,7 +40,8 @@ def main(argv=None):
                        ("verify", "check that an earlier done still holds")):
         c = sub.add_parser(name, help=text)
         c.add_argument("job")
-        c.add_argument("--allow-run", action="store_true", help="let the gate run the job's own test commands")
+        c.add_argument("--allow-run", action="store_true", help="let the gate run the job's own test commands, inside the fence (Linux)")
+        c.add_argument("--without-fence", action="store_true", help="with --allow-run: run them with your own rights")
         if name == "gate":
             c.add_argument("--json", action="store_true", help="print the decision as JSON")
     c = sub.add_parser("drill", help="give reviewers a work with planted errors, and count what they find")
@@ -62,7 +63,7 @@ def main(argv=None):
     except Waiting as e:
         print(f"waiting. {e}")
         return 3
-    except (table.TableError, jobs.JobError, CallFailed, FileExistsError, course.CourseError) as e:
+    except (table.TableError, jobs.JobError, CallFailed, FileExistsError, again.Busy, course.CourseError) as e:
         print(f"snaglist: {e}", file=sys.stderr)
         return 2
 
@@ -86,7 +87,7 @@ def do_demo(a, root):
     print()
     for j in jobs.every(root):
         if not j.gate():
-            runner.run(root, t, j, allow_run=True)
+            runner.run(root, t, j, allow_run="bare" if enclosure.missing() else True)  # a person wrote this code
             print()
     print("snaglist night\n")
     print("\n".join(night.run(root)[0]) + "\n")
@@ -160,13 +161,17 @@ def allowed(a, root):
     return j
 
 
+def rights(a):
+    return "bare" if a.allow_run and a.without_fence else a.allow_run
+
+
 def do_run(a, root):
-    g = runner.run(root, table.load(root), allowed(a, root), a.allow_run)
+    g = runner.run(root, table.load(root), allowed(a, root), rights(a))
     return 0 if g["state"] == "done" else 1
 
 
 def do_gate(a, root):
-    g = gate.close(allowed(a, root), a.allow_run)
+    g = gate.close(allowed(a, root), rights(a))
     if a.json:
         print(json.dumps(g, indent=1, ensure_ascii=False))
     else:
@@ -177,7 +182,7 @@ def do_gate(a, root):
 
 
 def do_verify(a, root):
-    wrong = gate.verify(allowed(a, root), a.allow_run)
+    wrong = gate.verify(allowed(a, root), rights(a))
     for w in wrong:
         print("NO ", w)
     print("no longer done" if wrong else "still done")

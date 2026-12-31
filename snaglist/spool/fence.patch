@@ -1,0 +1,127 @@
+--- a/fence.py
++++ b/fence.py
+@@ -195,7 +195,15 @@
+             time.sleep(0.001)
+ 
+ 
+-def on_linux(folders, program, local=False):
++# With --only, the program sees these and nothing else that was not named. They hold
++# programs and their libraries. /etc is not here: some keep keys in it.
++SYSTEM = ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc/alternatives", "/etc/ld.so.cache", "/etc/ld.so.conf",
++          "/etc/ld.so.conf.d", "/etc/passwd", "/etc/group", "/etc/nsswitch.conf", "/etc/hosts", "/etc/localtime", "/etc/ssl/certs")
++
++ROOM = 32 << 20
++
++
++def on_linux(folders, program, local=False, only=None):
+     # An earlier command could have left a bwrap of its own where PATH looks.
+     path = [os.path.realpath(place) for place in os.environ.get("PATH", os.defpath).split(os.pathsep) if place]
+     path = [(Path(place), Path(os.path.realpath(os.path.join(place, "bwrap")))) for place in path]
+@@ -221,18 +229,34 @@
+         binds += ("--bind-fd", str(held), folder)
+     if not local and os.path.exists("/run/docker.sock"):
+         hidden += ["--ro-bind", "/dev/null", "/run/docker.sock"]
++    seen = ["--ro-bind", "/", "/"]
++    if only is not None:
++        def shown(places):
++            return [word for place in places if os.path.lexists(place) for word in (
++                ("--symlink", os.readlink(place), place) if os.path.islink(place) else ("--ro-bind", place, place))]
++
++        # What it writes outside its folders is memory. It gets this much of it and no more.
++        room = [word for place in ("/tmp", "/dev/shm") for word in ("--size", str(ROOM), "--tmpfs", place)]
++        seen, hidden = shown(SYSTEM), [*room, *shown(only), "--remount-ro", "/dev"]
++        binds += ("--remount-ro", "/")
+     return [
+-        bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", *hidden,
++        bwrap, *seen, "--dev", "/dev", "--proc", "/proc", *hidden,
+         # Without the last pair, root could mount all of it again and write.
+         *binds, "--unshare-ipc", "--unshare-pid", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+         "--json-status-fd", str(ours), "--", *program,
+     ]
+ 
+ 
+-def enter(folders, program, local):
++def enter(folders, program, local, only=None):
+     """Become this program, in the fence."""
++    if only is not None:  # Keys in the environment stay outside too.
++        for name in {*os.environ} - {"PATH", "LANG"}:
++            del os.environ[name]
+     signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+-    argv = (on_mac if sys.platform == "darwin" else on_linux)(folders, program, local)
++    if only is None:
++        argv = (on_mac if sys.platform == "darwin" else on_linux)(folders, program, local)
++    else:
++        argv = on_linux(folders, program, local, only)
+     signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # Python ignores it, and `| head` relies on it.
+     os.execv(argv[0], argv)
+ 
+@@ -240,7 +264,7 @@
+ class Call:
+     """A command in the fence, until all that it started is gone."""
+ 
+-    def __init__(self, request, folders, room, command, seconds):
++    def __init__(self, request, folders, room, command, seconds, **more):
+         self.request, self.seconds, self.ends = request, seconds, time.monotonic() + seconds
+         self.size, self.kept, self.length = 0, deque(), 0
+         self.output, theirs = os.pipe()  # One for all it says, in the order it was said.
+@@ -255,7 +279,7 @@
+                 for stream, file in enumerate((os.open(os.devnull, os.O_RDONLY), theirs, theirs)):
+                     os.dup2(file, stream)
+                 os.chdir(room)
+-                enter(folders, ["/bin/sh", "-c", '/bin/sh -c "$1"; exit $?', "sh", command], True)
++                enter(folders, ["/bin/sh", "-c", '/bin/sh -c "$1"; exit $?', "sh", command], True, **more)
+             except Exception as error:
+                 print(error, file=sys.stderr, flush=True)
+             finally:
+@@ -301,7 +325,7 @@
+         return {"content": [{"type": "text", "text": text + "\n" + kept}], "isError": late or code != 0}
+ 
+ 
+-def serve(folders, room):
++def serve(folders, room, **more):
+     """Give an agent the tool until its input ends. Commands start in the room."""
+     signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+     calls, by_id, rest, rest_size, cancelled = set(), {}, [], 0, object()
+@@ -351,7 +375,7 @@
+                 text = f'Unknown tool {name!r}. Call "run" instead.'
+             elif name == "run" and isinstance(command, str) and type(seconds) in (int, float) and 1 <= seconds <= LONGEST:
+                 try:
+-                    call = Call(frame["id"], folders, room, command, seconds)
++                    call = Call(frame["id"], folders, room, command, seconds, **more)
+                     calls.add(call)
+                     reference = weakref.ref(call)
+                     heapq.heappush(deadlines, (call.ends, id(reference), reference))
+@@ -455,6 +479,8 @@
+     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+     parser.add_argument("--write", action="append", default=[], metavar="FOLDER", help="a folder it may change")
+     parser.add_argument("--local", action="store_true", help="no network, and on this computer only the servers it starts itself")
++    parser.add_argument("--only", action="store_true", help="it sees the system's programs, the folders named here and nothing else, and no variable but PATH and LANG (Linux)")
++    parser.add_argument("--read", action="append", default=[], metavar="FOLDER", help="with --only, one more folder it may read")
+     parser.add_argument("--serve", action="store_true", help="let an agent run commands like that, over the Model Context Protocol")
+     parser.add_argument("program", nargs="*", help="after --, what to run")
+     args = parser.parse_args()
+@@ -462,6 +488,12 @@
+         parser.error("name a program after --, or a folder with --serve")
+     if sys.platform != "darwin" and not shutil.which("bwrap"):
+         parser.exit(69, "Install bubblewrap. Its program bwrap keeps this one inside its folders.\n")
++    if args.only and sys.platform == "darwin" or args.read and not args.only:
++        parser.error("--only works on Linux, and --read goes with it")
++    for folder in args.read:
++        if not os.path.isdir(folder):
++            parser.exit(69, f"A folder to read is missing: {folder}.\n")
++    more = {"only": [os.path.realpath(folder) for folder in args.read]} if args.only else {}
+     for folder in args.write:
+         if not os.path.exists(folder):
+             parser.exit(69, f"A folder to write in is missing: {folder}. Create it or name an existing folder.\n")
+@@ -475,9 +507,9 @@
+     except OSError as error:
+         parser.exit(69, f"Could not open a folder to write in: {error}\n")
+     if args.serve:
+-        serve(folders, folders[given[0]])
++        serve(folders, folders[given[0]], **more)
+     else:
+-        enter(folders, args.program, args.local)
++        enter(folders, args.program, args.local, **more)
+ 
+ 
+ if __name__ == "__main__":

@@ -169,13 +169,45 @@ The program plays the steps of the lead, the team, the reviewer and the gate. Wh
 <details>
 <summary><strong>The night check</strong></summary>
 
-`snaglist night` plays five trap jobs again, with answers written in advance: four must be refused, and one must pass, because a gate that refuses everything is broken too. Then it checks every earlier "done" again. It calls no AI and costs nothing. With `--live` it also hands planted errors to your real reviewers. It repairs nothing. Put it in your scheduler:
+`snaglist night` plays five trap jobs again, with answers written in advance: four must be refused, and one must pass, because a gate that refuses everything is broken too. Then it checks every earlier "done" again, your goals, and the instructions your AIs read. It calls no AI and costs nothing. With `--live` it also hands planted errors to your real reviewers. It repairs nothing. Put it in your scheduler:
 
 ```
 40 2 * * *  cd ~/my-table && snaglist night
 ```
 
 </details>
+
+<details>
+<summary><strong>A goal: work that takes days and several jobs</strong></summary>
+
+One short file in `goals/`, with your exact words. Every night the check says what drags: nothing really tried since yesterday, something on hold without a reason or an end, a date promised before the whole was tried once. Two things come back to you every morning until you settle them: your request was changed without your yes, and the date moved back twice. A goal is done only when it names a job the gate accepts, and still accepts today.
+
+</details>
+
+<details>
+<summary><strong>The instructions your AIs read</strong></summary>
+
+`AGENTS.md` and `CLAUDE.md` age badly. The night check says when one names a file that no longer exists, when it is longer than Codex reads, or when Claude never sees `AGENTS.md`. Add other folders with `watch = ["~/my-project"]` at the top of `table.toml`.
+
+</details>
+
+## What we took from others, and made stricter
+
+<table>
+<tr><th width="20%">From</th><th width="40%">What we took</th><th width="40%">What we added</th></tr>
+<tr>
+<td valign="top"><a href="https://github.com/ashlrai/spool"><strong>Spool</strong></a><br>their code</td>
+<td valign="top">The <strong>fence</strong> around code an AI wrote, and the program that sees that two failures have <strong>the same reason</strong>. Also the idea of never starting the same work twice.</td>
+<td valign="top">Inside the fence, only the test's own folder and the system's programs can be seen: no key, no other file. If the fence cannot start, the test does not count. Refused twice for the same reason, Snaglist says so: another author, or the request itself is at fault.</td>
+</tr>
+<tr>
+<td valign="top"><a href="https://github.com/AgentlyLabs/OpenFactory"><strong>OpenFactory</strong></a><br>their ideas, written again</td>
+<td valign="top">The <strong>courses</strong>, the <strong>goals</strong>, the check of the <strong>instructions</strong>, and a proof that expires after seven days.</td>
+<td valign="top">A course cannot end without a rival review and the gate. A goal cannot say "done" without a job the gate accepts.</td>
+</tr>
+</table>
+
+Both are under the MIT licence. [What comes from whom, file by file](THIRD_PARTY.md).
 
 ## The rules
 
@@ -187,7 +219,8 @@ The program plays the steps of the lead, the team, the reviewer and the gate. Wh
 6. **A reviewer that accepts is drilled at once.** The starter comes with one text; write your own, because a text that never changes ends up known.
 7. **Only the gate writes "done".** It checks the families, the forms, the snags, and what you asked for before the work started.
 8. **"Done" can be lost.** The gate keeps a fingerprint of every file of the job it relied on.
-9. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
+9. **The same refusal twice is named**, and the author is told to write that part again instead of patching it.
+10. **Early "dones" are counted**, by member. So are the gate's own mistakes: `snaglist dispute JOB "why"`.
 
 ## With real AIs
 
@@ -206,9 +239,9 @@ All the sites are invented. [Every run, what broke, and what changed](examples/l
 - **A reservation has no words to look for.** The gate only makes sure that a reviewer from another family closed it, or withdrew it with a reason.
 - **It can refuse a right text.** "The 2019 rules are no longer valid" still says "2019 rules". The reviewer then has to withdraw the snag. A wrong refusal costs less than a wrong "done".
 - **Fingerprints are not signatures.** A program that can write to the whole folder can forge the whole folder.
-- **`--allow-run` runs code an AI wrote**, on your computer, with your rights. It is off unless you ask. Use a container for work you do not trust.
+- **The fence protects against accidents, not against an attacker.** `--allow-run` lets your test run code an AI wrote: without network, without your files or keys, for 60 seconds. It needs Linux and [bubblewrap](https://github.com/containers/bubblewrap); Ubuntu 24.04 and later also has to allow it. Elsewhere the test does not run, unless you add `--without-fence`, and then it runs with your rights. Do not let the AI that wrote the code write the test.
 - **It costs calls.** A job with three opinions that disagree makes thirteen, as in the demo: the lead twice, six opinions, two works, two reviews and a drill. Leave `consult` out for small jobs.
-- **What has been tested:** the 98 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
+- **What has been tested:** the 114 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
 
 To let models debate and vote, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
 
@@ -228,7 +261,7 @@ The name and the shape were discussed with Grok, ChatGPT and Hermes. All three f
 
 ## Changing it
 
-AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in thirteen ways, on purpose, and shows which tests notice. All thirteen are seen. The idea comes from Lauren Tan's software factory.
+AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in twenty-one ways, on purpose, and shows which tests notice. All twenty-one are seen. The idea comes from Lauren Tan's software factory.
 
 ![The concrete DONE in the morning light: the E is cast, and the barrier is up](docs/done.jpg)
 

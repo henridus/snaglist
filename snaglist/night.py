@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import drill, gate, job as jobs, runner, table
+from . import drill, gate, goals, instructions, job as jobs, runner, table
 from .members import CallFailed, Waiting
 
 
@@ -51,6 +51,14 @@ def standing_dones(root):
     return out
 
 
+def big_work(root):
+    return goals.check(root)
+
+
+def what_they_read(root):
+    return instructions.check(root, table.load(root).get("watch", []))
+
+
 def eyes(root, t=None):
     """--live: every reviewer of a subject with a drill gets the planted errors now."""
     out, seen, t = [], set(), t or table.load(root)
@@ -73,7 +81,7 @@ def eyes(root, t=None):
 
 def run(root, live=False):
     checks = []
-    for part in (traps, standing_dones, eyes) if live else (traps, standing_dones):
+    for part in (traps, standing_dones, big_work, what_they_read) + ((eyes,) if live else ()):
         try:
             checks += part(root)
         except (table.TableError, jobs.JobError, OSError, ValueError, KeyError) as e:  # a broken check is not a good night

@@ -6,19 +6,24 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import council, drill, review
+from . import council, drill, enclosure, review
 from .job import sha
 from .table import stamp
 
 SEES = "The reviewer still finds planted errors"
 
 
-def run_check(job, work, command):
-    """Runs a check written by the person in job.toml, in a scratch copy, on the delivered file."""
+def run_check(job, work, command, bare=False):
+    """Runs a check written by the person in job.toml, in a scratch copy, on the delivered file. In the fence, unless told otherwise."""
     with tempfile.TemporaryDirectory(prefix="snaglist-check-") as d:
         if (job.dir / "checks").is_dir():
             shutil.copytree(job.dir / "checks", d, dirs_exist_ok=True)
         shutil.copyfile(work, Path(d) / job.spec["deliverable"])
+        if not bare:
+            ran, code, said = enclosure.run(command, Path(d))
+            if not ran:
+                return False, f"it was not run, {said}. To run it with your own rights instead: --allow-run --without-fence"
+            return code == 0, "" if code == 0 else (said.splitlines()[-1][:200] if said else f"exit code {code}")
         try:
             p = subprocess.run(command, cwd=d, capture_output=True, text=True, encoding="utf-8",
                                errors="replace", timeout=60, stdin=subprocess.DEVNULL,
@@ -30,7 +35,8 @@ def run_check(job, work, command):
 
 
 def decide(job, allow_run=False):
-    """Returns the list of checks as (what, ok, detail). Done means every one of them is ok."""
+    """Returns the list of checks as (what, ok, detail). Done means every one of them is ok.
+    allow_run: True runs the job's own tests in the fence, "bare" runs them with your rights."""
     out = []
 
     def add(what, ok, detail=""):
@@ -72,8 +78,9 @@ def decide(job, allow_run=False):
         elif not allow_run:
             add(f"{' '.join(value)} passes", False, f"the test {' '.join(value)} was not run: it executes delivered code, so it needs --allow-run")
         else:
-            ok, detail = run_check(job, path, value)
-            add(f"{' '.join(value)} passes", ok, f"the test {' '.join(value)} failed: {detail}")
+            bare = allow_run == "bare"
+            ok, detail = run_check(job, path, value, bare)
+            add(f"{' '.join(value)} passes, {'without the' if bare else 'in the'} fence", ok, f"the test {' '.join(value)} failed: {detail}")
     if job.dispute():
         add("Nobody has disputed it", False, job.dispute()["why"])
     return out

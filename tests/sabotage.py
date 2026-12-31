@@ -32,6 +32,14 @@ BUGS = [
     ("R14", "the lead gives itself the work", "table.py", "if lead in does:", "if False:"),
     ("R15", "a course may end without a review", "course.py", 'for guard in ("reviewer", "gate"):', 'for guard in ("gate",):'),
     ("R16", "the night check calls everything good", "night.py", "bad = [c for c in checks if not c[1]]", "bad = []"),
+    ("R17", "when the fence is not there, the delivered code runs with your rights", "gate.py", "if not bare:", "if not bare and not enclosure.missing():"),
+    ("R17", "delivered code ends the test early, and that counts as passed", "enclosure.py", "if p.returncode == 0 and finished not in p.stdout:", "if False:"),
+    ("R17", "the delivered code can read your keys", "enclosure.py", '"--only", ', ""),
+    ("R18", "the same reason comes back, and nobody says so", "again.py", "== {n - 1, n}]", "== set()]"),
+    ("R19", "the same job runs twice at once, and pays twice", "runner.py", "with again.alone(job):", "if True:"),
+    ("R20", "a goal calls itself done without a job the gate accepts", "goals.py", 'if not g.get("job") or not holds(root, g["job"]):', "if False:"),
+    ("R20", "your request is changed without your yes", "goals.py", 'if not c.get("yes"):', "if False:"),
+    ("R21", "the instructions name a file that is gone", "instructions.py", 'wrong.append(f"it names {name}, which does not exist")', "pass"),
 ]
 
 

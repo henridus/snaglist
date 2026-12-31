@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""Run a program that can write only inside the folders you name.
+
+    python3 -I fence.py --write FOLDER [--write FOLDER ...] [--local] -- PROGRAM [ARGUMENT ...]
+    python3 -I fence.py --write FOLDER [--write FOLDER ...] --serve
+
+It can still read what you can read, and use the network. On Linux, /tmp,
+/run/user and the folders of Docker Desktop's sockets are empty for it. The exit
+code is its own. Its output ends only when all that it started is gone, even
+after a kill.
+
+With --local it has no network. On this computer it reaches only the servers
+that it starts itself. On Linux, all of /run is empty for it then.
+
+With --serve, an agent runs shell commands like that. This is then a server for
+the Model Context Protocol with one tool, "run". Commands start in the first
+folder.
+
+Uses sandbox-exec on macOS and bubblewrap on Linux. When the fence cannot start,
+the program does not run and the exit code is not 0. To tell the two apart, run
+a program that ends with a code of your choice first, such as sh -c "exit 7".
+"""
+
+import argparse
+from collections import deque
+from contextlib import suppress
+import ctypes
+import heapq
+import json
+import math
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import weakref
+
+# The last rule that fits counts. Whoever cannot write here can ask a program
+# outside to do it, so mounting, preferences, other apps, their sockets and
+# their memory are closed too. So are XPC services: macOS starts them outside,
+# also one that the program brings under a known name. WebKit needs some, so it
+# does not work in here. Only the terminals that it opens itself are its own.
+RULES = """(version 1)
+(allow default)
+(deny file-write* file-mount user-preference-write appleevent-send lsopen signal mach-priv-task-port)
+(allow signal mach-priv-task-port (target same-sandbox))
+(deny network-outbound (remote unix-socket))
+(allow network-outbound (literal "/private/var/run/mDNSResponder"))
+(deny mach-lookup (global-name (param "NAME")) (xpc-service-name-prefix ""))
+(allow file-write* (literal "/dev/null") (literal "/dev/tty") (literal "/dev/ptmx") (subpath "/dev/fd")
+  (require-all (regex #"^/dev/ttys[0-9]+$") (extension "com.apple.sandbox.pty")))
+"""
+# Services of macOS can use the network for a program, so all are closed but
+# these: what changed in a folder, who the user is, and where the processes of
+# Chromium meet. Found by closing all and opening one after the other until
+# headless Chromium, Node, npm, Git, Cargo and Python worked. A server that was
+# there before can pass things on, as a proxy does, so its port is closed.
+LOCAL = """(deny network-outbound mach-lookup mach-register)
+(deny network-outbound (remote unix-socket))
+(allow network-outbound (remote tcp4 "localhost:*") (remote tcp6 "localhost:*") (remote udp4 "localhost:*") (remote udp6 "localhost:*"))
+{}
+(allow mach-lookup mach-register (global-name-regex #"[.]MachPortRendezvousServer[.][0-9]+$"))
+(allow mach-lookup (global-name "com.apple.FSEvents") (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name (string-append (param "NAME") "-")))
+"""
+# Without the last line, the folder itself could make way for a link.
+FOLDER = """(allow file-write* network-outbound (subpath (param "{0}")))
+(deny file-write-unlink (literal (param "{0}")))
+"""
+# Of the Model Context Protocol. A newer client asks for more and then takes one of these.
+VERSIONS = "2025-11-25", "2025-06-18"
+# Claude Code and Codex cut the middle out of an answer with more than 10,000 characters.
+KEPT = 8000
+# Claude Code waits half an hour for a server that says nothing.
+LONGEST = 1200
+# A line without an end is not kept without end either.
+LONGEST_LINE = 1 << 20
+RUN = {
+    "name": "run",
+    "description": (
+        "Run a shell command in the project folder, in a place where Chromium can start. On macOS, WebKit cannot. It has no"
+        " network. On this computer it reaches only servers that it starts itself, and those end with it. You get its exit code"
+        " and the end of its output."),
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "command": {"type": "string"},
+            "seconds": {"type": "number", "minimum": 1, "maximum": LONGEST, "default": 120, "description": "How long it may take."},
+        },
+        "required": ["command"],
+    },
+}
+
+
+def aside(watch, *what):
+    """Watch from a process that nobody waits for. The output stays open that long."""
+    pid = os.fork()
+    if not pid:
+        try:
+            watching = os.fork()
+        except OSError:
+            os._exit(1)
+        if not watching:  # A child of its own would keep a program waiting that waits for all of them.
+            os.setsid()
+            watch(*what)
+        os._exit(0)
+    if os.waitpid(pid, 0)[1]:
+        raise OSError("the watcher did not start")
+
+
+def end_the_rest(name, *starters):
+    """End what is left in the fence called NAME when one of these processes is
+    gone. A program can leave its group and its parent, but not its fence."""
+    events = [select.kevent(pid, select.KQ_FILTER_PROC, select.KQ_EV_ADD, select.KQ_NOTE_EXIT) for pid in starters]
+    select.kqueue().control(events, 1)
+    ask = ctypes.CDLL(None).sandbox_check
+    ask.argtypes = ctypes.c_int, ctypes.c_char_p, ctypes.c_int
+    own, other = ctypes.c_char_p(name.encode()), ctypes.c_char_p((name + "-").encode())
+
+    def refused(pid, service):  # 2 asks about a service, 1 << 30 keeps it out of the system's log.
+        return ask(pid, b"mach-lookup", 2 | 1 << 30, service)
+
+    while True:
+        listed = []
+        with suppress(OSError):  # Those that are left may have used up all the processes that the user can have.
+            listed = subprocess.run(["/bin/ps", "-Axo", "pid="], stdout=subprocess.PIPE).stdout.split()
+        if not listed:  # It lists at least itself, so it failed. That does not mean that all are gone.
+            time.sleep(0.1)
+            continue
+        # Another fence may refuse everything. Only this one tells the two names apart.
+        inside = [pid for pid in map(int, listed) if refused(pid, own) > 0 and refused(pid, other) == 0]
+        for pid in inside:
+            with suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        if not inside:
+            return
+
+
+def on_mac(folders, program, local=False):
+    import fcntl
+    import termios
+
+    name = "spool-fence-" + os.urandom(8).hex()
+    rules, settings = RULES, ["-D", "NAME=" + name]
+    if local:
+        # On macOS 27, netstat gets an empty list and no error below a program
+        # without a developer's signature, such as a Spool built here. So this asks
+        # nettop, and a server of our own has to be in its list.
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            own = "tcp", str(server.getsockname()[1])
+            listed = subprocess.run(["/usr/bin/nettop", "-L", "1", "-n", "-J", "state"], stdout=subprocess.PIPE, check=True).stdout
+        taken = {*re.findall(r"^(tcp|udp).*[.:](\d+)<->[*]", listed.decode(errors="replace"), re.M)}
+        if own not in taken:
+            raise OSError("macOS does not say which servers run on this computer")
+        others = " ".join(f'(remote {kind}{ip} "localhost:{port}")' for kind, port in taken - {own} for ip in "46")
+        rules += LOCAL.format(others and f"(deny network-outbound {others})")  # Without a port, it would refuse all.
+    for number, folder in enumerate(folders):
+        rules += FOLDER.format(f"FOLDER{number}")
+        settings += ["-D", f"FOLDER{number}={folder}"]
+    with suppress(OSError):  # It could type into the terminal that this was started from.
+        fcntl.ioctl(os.open("/dev/tty", os.O_RDWR), termios.TIOCNOTTY)
+    aside(end_the_rest, name, os.getpid(), os.getppid())
+    return ["/usr/bin/sandbox-exec", *settings, "-p", rules, "--", *program]
+
+
+def wait_for_the_rest(status, ours):
+    """Bubblewrap ends all that is left in the fence, but does not wait for it.
+    The first process in there is the last to go. The kernel sees to that."""
+    os.close(ours)
+    with open(status) as said:  # One JSON object for each line, until bubblewrap ends.
+        try:
+            first = json.loads(said.readline() or "{}").get("child-pid")
+        except (AttributeError, ValueError):
+            first = None
+        said.read()
+    if not first:
+        return
+    pidfd = None
+    if hasattr(os, "pidfd_open"):
+        with suppress(OSError):
+            pidfd = os.pidfd_open(first)
+    if pidfd is not None:
+        try:
+            select.select([pidfd], [], [])
+        finally:
+            os.close(pidfd)
+        return
+    with suppress(OSError):
+        while Path(f"/proc/{first}/stat").read_text().rpartition(")")[2].split()[0] != "Z":
+            time.sleep(0.001)
+
+
+# With --only, the program sees these and nothing else that was not named. They hold
+# programs and their libraries. /etc is not here: some keep keys in it.
+SYSTEM = ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc/alternatives", "/etc/ld.so.cache", "/etc/ld.so.conf",
+          "/etc/ld.so.conf.d", "/etc/passwd", "/etc/group", "/etc/nsswitch.conf", "/etc/hosts", "/etc/localtime", "/etc/ssl/certs")
+
+ROOM = 32 << 20
+
+
+def on_linux(folders, program, local=False, only=None):
+    # An earlier command could have left a bwrap of its own where PATH looks.
+    path = [os.path.realpath(place) for place in os.environ.get("PATH", os.defpath).split(os.pathsep) if place]
+    path = [(Path(place), Path(os.path.realpath(os.path.join(place, "bwrap")))) for place in path]
+    path = [str(place) for place, target in path if not any(
+        place.is_relative_to(folder) or target.is_relative_to(folder) for folder in folders)]
+    bwrap = path and shutil.which("bwrap", path=os.pathsep.join(path))
+    if not bwrap:
+        raise OSError("no bwrap on PATH outside the folders to write in")
+    status, ours = os.pipe()
+    os.set_inheritable(ours, True)
+    aside(wait_for_the_rest, status, ours)
+    # Sockets of other programs are mostly in these. Docker Desktop has its own in
+    # the home folder. The whole folder goes, so that it also holds when that
+    # starts later.
+    docker = (os.path.realpath(os.path.expanduser("~/.docker/" + name)) for name in ("desktop", "run"))
+    places = *docker, "/tmp", "/run" if local else "/run/user"
+    hidden = [word for place in places if os.path.isdir(place) for word in ("--tmpfs", place)]
+    binds = ["--unshare-net"] * local
+    # By its name, a folder could be another one by the next call of a server.
+    # Bubblewrap closes what is open here before the program starts.
+    for folder, held in folders.items():
+        os.set_inheritable(held, True)
+        binds += ("--bind-fd", str(held), folder)
+    if not local and os.path.exists("/run/docker.sock"):
+        hidden += ["--ro-bind", "/dev/null", "/run/docker.sock"]
+    seen = ["--ro-bind", "/", "/"]
+    if only is not None:
+        def shown(places):
+            return [word for place in places if os.path.lexists(place) for word in (
+                ("--symlink", os.readlink(place), place) if os.path.islink(place) else ("--ro-bind", place, place))]
+
+        # What it writes outside its folders is memory. It gets this much of it and no more.
+        room = [word for place in ("/tmp", "/dev/shm") for word in ("--size", str(ROOM), "--tmpfs", place)]
+        seen, hidden = shown(SYSTEM), [*room, *shown(only), "--remount-ro", "/dev"]
+        binds += ("--remount-ro", "/")
+    return [
+        bwrap, *seen, "--dev", "/dev", "--proc", "/proc", *hidden,
+        # Without the last pair, root could mount all of it again and write.
+        *binds, "--unshare-ipc", "--unshare-pid", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+        "--json-status-fd", str(ours), "--", *program,
+    ]
+
+
+def enter(folders, program, local, only=None):
+    """Become this program, in the fence."""
+    if only is not None:  # Keys in the environment stay outside too.
+        for name in {*os.environ} - {"PATH", "LANG"}:
+            del os.environ[name]
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    if only is None:
+        argv = (on_mac if sys.platform == "darwin" else on_linux)(folders, program, local)
+    else:
+        argv = on_linux(folders, program, local, only)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # Python ignores it, and `| head` relies on it.
+    os.execv(argv[0], argv)
+
+
+class Call:
+    """A command in the fence, until all that it started is gone."""
+
+    def __init__(self, request, folders, room, command, seconds, **more):
+        self.request, self.seconds, self.ends = request, seconds, time.monotonic() + seconds
+        self.size, self.kept, self.length = 0, deque(), 0
+        self.output, theirs = os.pipe()  # One for all it says, in the order it was said.
+        try:
+            self.pid = os.fork()
+        except OSError:
+            os.close(self.output)
+            os.close(theirs)
+            raise
+        if not self.pid:
+            try:
+                for stream, file in enumerate((os.open(os.devnull, os.O_RDONLY), theirs, theirs)):
+                    os.dup2(file, stream)
+                os.chdir(room)
+                enter(folders, ["/bin/sh", "-c", '/bin/sh -c "$1"; exit $?', "sh", command], True, **more)
+            except Exception as error:
+                print(error, file=sys.stderr, flush=True)
+            finally:
+                os._exit(69)
+        os.close(theirs)
+
+    def fileno(self):
+        return self.output
+
+    def read(self):
+        """Take what it said by now. That is nothing only at its end."""
+        said = os.read(self.output, 1 << 16)
+        if said:
+            self.size += len(said)
+            self.kept.append((said, 0))
+            self.length += len(said)
+            while self.length > KEPT:
+                first, at = self.kept[0]
+                left = len(first) - at
+                if left <= self.length - KEPT:
+                    self.length -= left
+                    self.kept.popleft()
+                else:
+                    self.kept[0] = first, at + self.length - KEPT
+                    self.length = KEPT
+        return said
+
+    def stop(self):
+        if self.ends != float("inf"):
+            with suppress(ProcessLookupError):
+                os.kill(self.pid, signal.SIGKILL)
+            self.ends = float("inf")
+
+    def result(self):
+        os.close(self.output)
+        code = os.waitstatus_to_exitcode(os.waitpid(self.pid, 0)[1])
+        late = self.ends == float("inf")
+        text = f"Stopped after {self.seconds:g} seconds, with all that it started." if late else f"Exit code {code if code >= 0 else 128 - code}."
+        if self.size > KEPT:
+            text += f" The first {self.size - KEPT} bytes of its output are left out; what follows is the end."
+            text += " Write long output to a file and read that file in parts."
+        kept = b"".join(part if at == 0 else part[at:] for part, at in self.kept).decode(errors="replace")
+        return {"content": [{"type": "text", "text": text + "\n" + kept}], "isError": late or code != 0}
+
+
+def serve(folders, room, **more):
+    """Give an agent the tool until its input ends. Commands start in the room."""
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    calls, by_id, rest, rest_size, cancelled = set(), {}, [], 0, object()
+    deadlines = []
+    overlong = False
+
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError(value)
+        return number
+
+    def say(request, **more):
+        print(json.dumps({"jsonrpc": "2.0", "id": request, **more}), flush=True)
+
+    def frozen(value):
+        if isinstance(value, list):
+            return list, tuple(map(frozen, value))
+        if isinstance(value, dict):
+            return dict, frozenset((key, frozen(item)) for key, item in value.items())
+        return ("number" if type(value) in (int, float) else type(value)), value
+
+    def take(frame):
+        method, given = frame.get("method"), frame.get("params")
+        given = given if isinstance(given, dict) else {}
+        if method == "notifications/cancelled" and "requestId" in given:
+            for call in by_id.pop(frozen(given["requestId"]), ()):
+                call.request = cancelled
+                call.stop()
+        if "id" not in frame:
+            return
+        if method == "initialize":
+            asked = given.get("protocolVersion")
+            result = {"protocolVersion": asked if asked in VERSIONS else VERSIONS[0],
+                      "capabilities": {"tools": {}}, "serverInfo": {"name": "spool-fence", "version": "1"}}
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": [RUN]}
+        elif method == "tools/call":
+            words = given.get("arguments")
+            words = words if isinstance(words, dict) else {}  # Or the agent would wait for an answer to this call.
+            command, seconds = words.get("command"), words.get("seconds", 120)
+            name = given.get("name")
+            text = "Follow the schema of the tool."
+            if isinstance(name, str) and name != "run":
+                text = f'Unknown tool {name!r}. Call "run" instead.'
+            elif name == "run" and isinstance(command, str) and type(seconds) in (int, float) and 1 <= seconds <= LONGEST:
+                try:
+                    call = Call(frame["id"], folders, room, command, seconds, **more)
+                    calls.add(call)
+                    reference = weakref.ref(call)
+                    heapq.heappush(deadlines, (call.ends, id(reference), reference))
+                    call.key = key = frozen(call.request)
+                    by_id.setdefault(key, set()).add(call)
+                    return
+                except OSError as error:  # No process or open file is left. The other calls go on.
+                    text = f"The command did not start: {error}"
+            result = {"content": [{"type": "text", "text": text}], "isError": True}
+        else:
+            say(frame["id"], error={"code": -32601, "message": f"Method not found: {method!r}. Use initialize, ping, tools/list, or tools/call."})
+            return
+        say(frame["id"], result=result)
+
+    with suppress(BrokenPipeError, KeyboardInterrupt):  # The agent is gone.
+        while True:
+            if not calls:
+                deadlines.clear()
+            elif len(deadlines) > 2 * len(calls):
+                deadlines[:] = [item for item in deadlines if item[2]() in calls]
+                heapq.heapify(deadlines)
+            now = time.monotonic() if deadlines else None  # Only a call that waits on time needs the clock.
+            while deadlines:
+                ends, _, reference = deadlines[0]
+                call = reference()
+                if call in calls:
+                    if ends > now:
+                        break
+                    call.stop()
+                heapq.heappop(deadlines)
+            wait = min(deadlines[0][0] - now if deadlines else 3600, 3600)
+            ready = select.select([0, *calls], [], [], wait)[0]
+            for call in ready:
+                if call != 0 and not call.read():
+                    calls.remove(call)
+                    request = call.request
+                    if group := by_id.get(key := call.key):
+                        group.discard(call)
+                        if not group:
+                            del by_id[key]
+                    result = call.result()
+                    if request is not cancelled:
+                        say(request, result=result)
+            if 0 in ready:
+                try:
+                    said = os.read(0, 1 << 16)
+                except OSError:
+                    break
+                if not said:
+                    if rest:
+                        say(None, error={"code": -32700, "message": "Parse error"})
+                    break
+                if overlong:
+                    at = said.find(b"\n")
+                    if at < 0:
+                        continue
+                    said, overlong = said[at + 1:], False
+                    if not said:
+                        continue
+                if b"\n" not in said:
+                    rest_size += len(said)
+                    if rest_size > LONGEST_LINE:
+                        say(None, error={"code": -32700, "message": "Parse error"})
+                        rest.clear()
+                        rest_size, overlong = 0, True
+                    else:
+                        rest.append(said)
+                    continue
+                first, *lines, tail = said.split(b"\n")
+                if rest:
+                    if rest_size + len(first) > LONGEST_LINE:
+                        first = None
+                    else:
+                        rest.append(first)
+                        first = b"".join(rest)
+                    rest.clear()
+                    rest_size = 0
+                for line in (first, *lines):
+                    try:
+                        if line is None or len(line) > LONGEST_LINE:
+                            raise ValueError(line)
+                        take(json.loads(line, parse_constant=finite_float, parse_float=finite_float))
+                    except (AttributeError, RecursionError, ValueError):  # Not JSON, or no object where one belongs.
+                        say(None, error={"code": -32700, "message": "Parse error"})
+                if tail:
+                    if len(tail) > LONGEST_LINE:
+                        say(None, error={"code": -32700, "message": "Parse error"})
+                        overlong = True
+                    else:
+                        rest.append(tail)
+                        rest_size = len(tail)
+    for call in calls:
+        call.stop()
+    for call in calls:
+        while call.read():
+            pass
+        call.result()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False)
+    parser.add_argument("--write", action="append", default=[], metavar="FOLDER", help="a folder it may change")
+    parser.add_argument("--local", action="store_true", help="no network, and on this computer only the servers it starts itself")
+    parser.add_argument("--only", action="store_true", help="it sees the system's programs, the folders named here and nothing else, and no variable but PATH and LANG (Linux)")
+    parser.add_argument("--read", action="append", default=[], metavar="FOLDER", help="with --only, one more folder it may read")
+    parser.add_argument("--serve", action="store_true", help="let an agent run commands like that, over the Model Context Protocol")
+    parser.add_argument("program", nargs="*", help="after --, what to run")
+    args = parser.parse_args()
+    if args.serve == bool(args.program) or args.serve and not args.write:
+        parser.error("name a program after --, or a folder with --serve")
+    if sys.platform != "darwin" and not shutil.which("bwrap"):
+        parser.exit(69, "Install bubblewrap. Its program bwrap keeps this one inside its folders.\n")
+    if args.only and sys.platform == "darwin" or args.read and not args.only:
+        parser.error("--only works on Linux, and --read goes with it")
+    for folder in args.read:
+        if not os.path.isdir(folder):
+            parser.exit(69, f"A folder to read is missing: {folder}.\n")
+    more = {"only": [os.path.realpath(folder) for folder in args.read]} if args.only else {}
+    for folder in args.write:
+        if not os.path.exists(folder):
+            parser.exit(69, f"A folder to write in is missing: {folder}. Create it or name an existing folder.\n")
+        if not os.path.isdir(folder):
+            parser.exit(69, f"A path to write in is not a folder: {folder}. Name a folder instead.\n")
+    # Held once for all calls of a server. An agent could put a link in their place later.
+    # An outer folder goes first. After one inside it, it would undo the rules of that one.
+    given = [os.path.realpath(folder) for folder in args.write]
+    try:
+        folders = {folder: os.open(folder, os.O_RDONLY) for folder in sorted({*given})}
+    except OSError as error:
+        parser.exit(69, f"Could not open a folder to write in: {error}\n")
+    if args.serve:
+        serve(folders, folders[given[0]], **more)
+    else:
+        enter(folders, args.program, args.local, **more)
+
+
+if __name__ == "__main__":
+    main()

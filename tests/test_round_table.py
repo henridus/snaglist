@@ -204,7 +204,7 @@ class Night(Folder):
         finally:
             gate.decide = real
         self.assertFalse(good)
-        self.assertEqual(sum(x.startswith("- NO") for x in lines), 4)
+        self.assertEqual(sum(x.startswith("- NO") and "must be refused" in x for x in lines), 4)
 
     def test_R16_a_done_that_no_longer_holds_is_seen(self):
         j, _ = self.play()

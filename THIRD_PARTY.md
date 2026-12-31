@@ -4,6 +4,10 @@
 |---|---|---|
 | The idea that a proof expires | `PROOF_DAYS` in `snaglist/table.py` | [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) 1.24.0, MIT, Copyright (c) 2026 Agently. The idea was rewritten; no code was copied. |
 | The format of a course, and refusing one that can end unchecked | `snaglist/course.py`, `snaglist/*/courses/` | [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) 1.24.0, MIT, Copyright (c) 2026 Agently. Written again after its workflows; its licence is in `licenses/OpenFactory.txt`. |
+| The checks on a goal, and on the instructions the AIs read | `snaglist/goals.py`, `snaglist/instructions.py` | [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) 1.24.0, MIT, Copyright (c) 2026 Agently. Written again after its goals and its audit, with one rule added: a goal is done only with a job the gate accepts. |
+| The fence around a test, `fence.py` | `snaglist/spool/`, used by `snaglist/enclosure.py` | [Spool](https://github.com/ashlrai/spool) 0.1.59, MIT, Copyright (c) 2026 AshlrAI, Inc. **Their code**, with the option `--only` added; the change is in `fence.patch`. |
+| Grouping refusals that have the same reason, `ci_failure_grouping.py` | `snaglist/spool/`, used by `snaglist/again.py` | Spool, same version and licence. **Their code, unchanged.** |
+| Never starting the same work twice | `alone` in `snaglist/again.py` | The idea is Spool's. Written here with a lock of the system; no code was copied. |
 | Barlow Semi Condensed typeface | embedded in the page, `snaglist/fonts/` | [The Barlow Project Authors](https://github.com/jpt/barlow), SIL Open Font License 1.1, full text in `snaglist/fonts/OFL.txt` |
 
 The pictures `docs/hero.jpg`, `docs/done.jpg`, `docs/same-page.jpg` and `docs/social.jpg` were modelled for this project and rendered with [Blender](https://www.blender.org), with no stock image.

@@ -101,7 +101,7 @@ class Folder(unittest.TestCase):
 
     def play(self, name="trench-letter"):
         j = Job(self.root, name)
-        return j, runner.run(self.root, self.t, j, allow_run=True, say=lambda *_: None)
+        return j, runner.run(self.root, self.t, j, allow_run="bare", say=lambda *_: None)
 
     def cli(self, *args):
         out = io.StringIO()
@@ -410,7 +410,7 @@ class Commands(Folder):
         for c in ("run", "gate", "verify"):
             self.assertEqual(self.cli(c, "truck-loads")[0], 2)
         self.assertEqual(Job(self.root, "truck-loads").gate()["state"], "done")
-        self.assertEqual(self.cli("verify", "truck-loads", "--allow-run")[0], 0)
+        self.assertEqual(self.cli("verify", "truck-loads", "--allow-run", "--without-fence")[0], 0)
         self.assertEqual(before["state"], "done")
         self.assertEqual(self.cli("run", "no-such-job")[0], 2)
 

@@ -9,17 +9,18 @@ description = "AIs from rival families do the work and review it. A plain progra
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT AND OFL-1.1"
-license-files = ["LICENSE", "THIRD_PARTY.md", "snaglist/fonts/OFL.txt", "licenses/OpenFactory.txt"]
+license-files = ["LICENSE", "THIRD_PARTY.md", "snaglist/fonts/OFL.txt", "licenses/OpenFactory.txt", "snaglist/spool/LICENSE"]
 
 [project.scripts]
 snaglist = "snaglist.cli:main"
 
 [tool.setuptools]
-packages = ["snaglist"]
+packages = ["snaglist", "snaglist.spool"]
 include-package-data = false
 
 [tool.setuptools.dynamic]
 version = { attr = "snaglist.__version__" }
 
 [tool.setuptools.package-data]
+"snaglist.spool" = ["LICENSE", "README.md", "fence.patch"]
 snaglist = ["page.html", "fonts/*", "starter/**/*", "demo/**/*"]

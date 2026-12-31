@@ -1,7 +1,7 @@
 """Runs a job: work, review, gate, and again until the gate opens or the rounds run out."""
 import re
 
-from . import council, course, drill, gate, review
+from . import again, council, course, drill, gate, review
 from .job import sha
 from .members import CallFailed, ask
 from .table import TableError, question, record, seat, standing, stamp
@@ -55,6 +55,8 @@ After the file, add one last line: "Claim: done", or "Claim: not done, because .
                         + "\n" for s in left)
         text += "".join(f"- {hint(c)}\n" for c in (job.gate() or {"checks": []})["checks"]
                         if not c["ok"] and c["what"] != gate.SEES)
+        if again.same(job, n - 1):
+            text += "\nPart of this was refused twice for the same reason. Do not patch it: write that part again from the material.\n"
     return text
 
 
@@ -62,6 +64,7 @@ def review_prompt(job, n, errors=()):
     text = f"""You are reviewing work done by an AI from another company. You did not take part in it.
 Compare the work with the request and the material: what is false, missing, added, or replaced. Recompute every number.
 Do not fix anything. Something wrong that you can see is a snag, even a small one. A matter of taste is not.
+For each snag, quote the exact place and give the case in which it fails. For a test, ask: would it also pass without the work?
 If there is any snag, the verdict is SNAGS. A snag you noticed and did not write down is the worst outcome.
 
 {brief(job)}
@@ -123,6 +126,11 @@ def probe(root, table, name):
 
 def run(root, table, job, allow_run=False, say=print):
     """Continues from whatever is already on disk. Raises Waiting when a person must carry a message."""
+    with again.alone(job):
+        return play(root, table, job, allow_run, say)
+
+
+def play(root, table, job, allow_run, say):
     subject = job.spec["subject"]
     planted = table["subjects"].get(subject, {}).get("drill")
     planted = drill.Drill(root, planted) if planted else None
@@ -170,6 +178,9 @@ def run(root, table, job, allow_run=False, say=print):
             for c in g["checks"]:
                 if not c["ok"]:
                     say(f"    {c['detail']}")
+            twice = again.same(job, n)
+            if twice:
+                say(f"    refused twice for the same reason ({'; '.join(twice)}): give it to another author, or look at the request itself")
             if g["state"] == "done":
                 for title, who, asks in course.after_gate(steps(job)) if steps(job) else []:
                     say(f"  still to do: {title}, by the {who}" + (f". Ask {asks}" if asks else ""))

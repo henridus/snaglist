@@ -3,3 +3,4 @@
 *.woff2 binary
 *.gif binary
 *.jpg binary
+*.patch -text

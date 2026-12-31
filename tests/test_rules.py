@@ -156,24 +156,25 @@ class TheGate(Folder):
 
     def test_R6_a_test_that_cannot_start_or_never_ends_is_a_failure(self):
         work = self.j.work_path(self.last)
-        ok, why = gate.run_check(self.j, work, ["no-such-program-anywhere"])
-        self.assertIs(ok, False)
-        self.assertTrue(why)
+        for bare in (True, False):
+            ok, why = gate.run_check(self.j, work, ["no-such-program-anywhere"], bare)
+            self.assertIs(ok, False)
+            self.assertTrue(why)
         with mock.patch.object(gate.subprocess, "run", side_effect=subprocess.TimeoutExpired("x", 60)) as run:
-            self.assertIs(gate.run_check(self.j, work, ["x"])[0], False)
+            self.assertIs(gate.run_check(self.j, work, ["x"], bare=True)[0], False)
         self.assertLessEqual(run.call_args.kwargs["timeout"], 300)
 
     def test_R6_a_failing_test_hands_over_its_last_line(self):
         code = "print('a'); print('the total is wrong'); raise SystemExit(1)"
-        self.assertEqual(gate.run_check(self.j, self.j.work_path(self.last), [sys.executable, "-c", code]),
+        self.assertEqual(gate.run_check(self.j, self.j.work_path(self.last), [sys.executable, "-c", code], bare=True),
                          (False, "the total is wrong"))
 
     def test_R7_done_is_lost_when_a_test_file_changes(self):
         j, _ = self.play("truck-loads")
-        self.assertEqual(gate.verify(j, allow_run=True), [])
+        self.assertEqual(gate.verify(j, allow_run="bare"), [])
         f = next((j.dir / "checks").glob("*.py"))
         f.write_text(f.read_text("utf-8") + "\n", "utf-8")
-        self.assertIn("changed since", " ".join(gate.verify(j, allow_run=True)))
+        self.assertIn("changed since", " ".join(gate.verify(j, allow_run="bare")))
         self.assertEqual(gate.verify(Job(self.root, "street-notice")), ["the gate never said done"])
 
 

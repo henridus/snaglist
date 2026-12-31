@@ -20,6 +20,12 @@ Read this table, not a longer text. Each rule is held by a test; the test says w
 | R14 | The lead does none of the work | `test_R14_the_lead_does_none_of_the_work` |
 | R15 | No course can end without a review and the gate | `test_R15_a_course_cannot_skip_the_review_or_the_gate` |
 | R16 | The night check sees a gate that opens too easily, and a done that no longer holds | `test_R16_a_gate_that_opens_too_easily_is_seen` `test_R16_a_done_that_no_longer_holds_is_seen` |
+| R17 | A test on delivered code runs in the fence, or not at all, and counts only if it reached its end | `test_R17_it_sees_no_file_no_key_and_no_network` `test_R17_a_test_never_runs_bare_unless_asked` `test_R17_delivered_code_cannot_cut_the_test_short` |
+| R18 | A reason of refusal that comes back is named | `test_R18_a_reason_that_comes_back_is_named` |
+| R19 | A job never runs twice at once | `test_R19_a_job_never_runs_twice_at_once` |
+| R20 | A goal is done only with a job the gate accepts today; a request changed without a yes goes back to the person | `test_R20_a_goal_is_done_only_with_a_job_the_gate_accepts_today` `test_R20_a_change_without_a_yes_goes_to_the_person` |
+| R21 | The instructions the AIs read name nothing that is gone | `test_R21_a_path_that_does_not_exist_is_seen_in_the_morning` |
+| R22 | Code taken from another project stays as it was; what we change is in a patch beside it | `test_R22_code_taken_as_it_was_stays_as_it_was` |
 
 ## Before you say a change is ready
 
