@@ -11,6 +11,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):  # a Windows console may not know every letter
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="snaglist", description="AIs from rival families do the work and review it. "
                                 "A plain program, the gate, is the only one allowed to say done.")
     p.add_argument("--version", action="version", version=__version__)

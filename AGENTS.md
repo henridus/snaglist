@@ -13,7 +13,7 @@ Read this table, not a longer text. Each rule is held by a test; the test says w
 | R7 | "Done" is lost when a file it relied on changes | `test_done_falls_when_anything_changes` `test_R7_done_is_lost_when_a_test_file_changes` |
 | R8 | The author is never told the expected words | `test_expected_words_are_never_told_to_the_author` |
 | R9 | Python standard library only | `test_R9_standard_library_only` |
-| R10 | Every text is opened as utf-8, or Windows breaks it | `test_R10_every_text_is_opened_as_utf8` |
+| R10 | Every text is opened as utf-8, or Windows breaks it | `test_R10_every_text_is_opened_as_utf8` `test_R10_the_demo_runs_on_a_windows_console` |
 | R11 | The README gives the real number of tests | `test_R11_the_readme_counts_the_tests_right` |
 | R12 | A rule in this table has a test, or it goes | `test_R12_every_rule_names_a_test_that_exists` |
 

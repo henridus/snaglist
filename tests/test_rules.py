@@ -1,10 +1,12 @@
 """The table in AGENTS.md, enforced. Each test names the rule it holds; tests/sabotage.py proves it can fail."""
 import ast
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -67,6 +69,14 @@ class Source(unittest.TestCase):
                 if text and "'utf-8'" not in given:
                     bad.append(f"{p.name}:{n.lineno} say utf-8")
         self.assertEqual(bad, [])
+
+    def test_R10_the_demo_runs_on_a_windows_console(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.run([sys.executable, "-m", "snaglist", "demo", d + "/demo"], cwd=HERE, capture_output=True,
+                               env={**os.environ, "PYTHONIOENCODING": "cp1252"}, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr.decode("utf-8", "replace")[-400:])
+        self.assertIn("48 m³ of loose soil", p.stdout.decode("utf-8"))
+        self.assertNotIn("\ufffd", p.stdout.decode("utf-8"))
 
     def test_R11_the_readme_counts_the_tests_right(self):
         real = unittest.defaultTestLoader.discover(str(HERE / "tests"), top_level_dir=str(HERE)).countTestCases()

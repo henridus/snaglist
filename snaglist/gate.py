@@ -1,5 +1,6 @@
 """The gate. The only place that writes "done". No model is called here."""
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -20,7 +21,8 @@ def run_check(job, work, command):
         shutil.copyfile(work, Path(d) / job.spec["deliverable"])
         try:
             p = subprocess.run(command, cwd=d, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+                               errors="replace", timeout=60, stdin=subprocess.DEVNULL,
+                               env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         except (OSError, subprocess.TimeoutExpired) as e:
             return False, str(e)
     lines = (p.stdout + p.stderr).strip().splitlines()
