@@ -20,7 +20,7 @@ def run_check(job, work, command, bare=False):
             shutil.copytree(job.dir / "checks", d, dirs_exist_ok=True)
         shutil.copyfile(work, Path(d) / job.spec["deliverable"])
         if not bare:
-            ran, code, said = enclosure.run(command, Path(d))
+            ran, code, said = enclosure.run(command, Path(d), job.spec["deliverable"])
             if not ran:
                 return False, f"it was not run, {said}. To run it with your own rights instead: --allow-run --without-fence"
             return code == 0, "" if code == 0 else (said.splitlines()[-1][:200] if said else f"exit code {code}")

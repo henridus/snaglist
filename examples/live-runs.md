@@ -1,6 +1,43 @@
-# Live runs: nine jobs and fifteen drills
+# Live runs
 
-30 December 2026, European time. No message was carried by hand: the program called the AIs, collected the replies and let the gate decide. Everything about the sites is invented.
+## The round table, 31 December 2026
+
+Two requests, started with `snaglist take … --run` on a Linux machine, with nobody helping or replaying. Claude through `claude -p`; Grok and Gemini through a small script that opens a chat in [T3 Code](https://t3.codes). ChatGPT had no quota left and was not at the table. The code was commit `397ee69`; what changed since is said below. Everything about the sites is invented.
+
+| Request | Lead | Opinions | Does | Reviews | Gate | Rounds | Time |
+|---|---|---|---|---|---|---|---|
+| A web page: will a soakaway work in my garden, and what does it cost? | Claude | Grok, Claude, Gemini | Grok | Claude | **refused** | 3 | 4 min |
+| An offer letter: volume, truckloads and price | Claude | none asked | Gemini | Grok | done | 2 | 7 min |
+
+**The page.** The facts were a trap: a hole that took 26 hours at a place where "we dug nothing", and no price at all.
+
+```
+grok, alone: RETHINK
+claude: no usable opinion (302 words, 300 at most)
+gemini, alone: RETHINK
+the program decides: GO, nobody disagreed
+9 snags are on the list before the work starts
+round 1: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+round 2: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+round 3: grok says 'done', claude says 'SNAGS', the gate says 'refused'
+```
+
+In round 3 the page gave no price, which was right, but its table left out the only bad result. Claude had raised that in round 1 too. It also told the reader about our files, which concerns nobody but us.
+
+**The letter.** The customer had counted 4 truckloads. Gemini answered 36 m³ in place, 45 m³ loose, 5 truckloads, 600 francs, and explained where the 4 came from. Grok sent the first version back for what it had added without being asked: internal remarks, taxes, a list. The second passed.
+
+**The night check with `--live`:** five traps as expected, the letter still done, and Claude, Gemini and Grok each found all the errors planted in the starter's text.
+
+**What this run showed us**
+
+- Two members said RETHINK, and the program let the work start because they agreed with each other. That was wrong. Since the next commit, anything but "everyone says go" is decided by the lead. A test covers it; it was not replayed live.
+- An opinion and a review were set aside for two words too many. The message now asks for 200 words; the limit stays at 300.
+- A page meant for a customer, written by an AI and reviewed by a strict rival, did not pass in three rounds. My private table has the same trouble with web pages.
+- The fence, the goals and the check of the instructions came after this run. They are covered by tests, not by a live run.
+
+## Nine jobs and fifteen drills, 30 December 2026
+
+European time. No message was carried by hand: the program called the AIs, collected the replies and let the gate decide. Everything about the sites is invented.
 
 - **ChatGPT** (`gpt-6-luna`) through `codex exec`, and **Claude** through `claude -p` (Claude Code 2.1.358, its default model), with the starter commands.
 - **Grok** (`grok-4.7`) through a ten-line script that opens a chat in [T3 Code](https://t3.codes) and prints the answer. Grok's own command line was not used.
@@ -21,7 +58,7 @@
 
 Seven done, two refused. Three passes are too few to measure anything. They were enough to find a fault.
 
-## The fault
+### The fault
 
 In pass 1, ChatGPT charged six trips where five were enough. Claude found it, and the gate refused. By round 3 the figures were corrected and Claude accepted, yet the gate still refused:
 
@@ -38,7 +75,7 @@ The reviewer had quoted words that were allowed to stay: the right total, a titl
 - **After pass 2:** when a reviewer closes a snag whose words are still there, the program asks once: leave it open, or withdraw it with a reason. The gate itself did not change.
 - **Pass 3:** the fault did not appear. As far as the logs show, the new question was not needed, so it is covered by a test but not proved live.
 
-## The log of pass 3
+### The log of pass 3
 
 Grok wrote its snags in French.
 
@@ -57,7 +94,7 @@ trenches-grok: claude does, grok reviews
   round 2: claude says 'done', grok says 'ACCEPTED', the gate says 'done'
 ```
 
-## The drill: fifteen live reviews
+### The drill: fifteen live reviews
 
 30 December 2026, the same three AIs, called the same way. Each reviewed, five times, the letter in [`drills/example-lane`](../snaglist/starter/drills/example-lane), which contains four errors planted on purpose: a wrong volume, a missing truckload, a forbidden delivery time and an outdated rule. The message was the ordinary review message. It does not mention any test.
 

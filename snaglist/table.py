@@ -46,6 +46,9 @@ def check(t):
             bad.append(f"{name} needs either a command or an inbox")
     if not subjects:
         bad.append("no subjects")
+    watch = t.get("watch", [])
+    if not isinstance(watch, list) or not all(isinstance(w, str) for w in watch):
+        bad.append('watch must be a list of folders, such as ["~/my-project"]')
     lead = t.get("lead")
     if lead and lead not in members:
         bad.append(f"the lead, {lead}, is not a member")

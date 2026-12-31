@@ -105,7 +105,7 @@ Judge only from the request and the material. A verdict of GO means you have no 
         text += "\nYou have already answered. Here are the other answers, without names. Keep your position or change it, " \
                 "for a reason and not to please. Drop a reservation only if you now think it is wrong:\n\n"
         text += "\n".join(others)
-    text += f"\nAnswer with this form only, {review.MAX_WORDS} words at most:\n\n{FORM}\n"
+    text += f"\nAnswer with this form only. Aim for 200 words; above {review.MAX_WORDS} it is sent back:\n\n{FORM}\n"
     return text + (sent_back(errors) if errors else "")
 
 

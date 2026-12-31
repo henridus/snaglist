@@ -180,25 +180,25 @@ The program plays the steps of the lead, the team, the reviewer and the gate. Wh
 <details>
 <summary><strong>A goal: work that takes days and several jobs</strong></summary>
 
-One short file in `goals/`, with your exact words. Every night the check says what drags: nothing really tried since yesterday, something on hold without a reason or an end, a date promised before the whole was tried once. Two things come back to you every morning until you settle them: your request was changed without your yes, and the date moved back twice. A goal is done only when it names a job the gate accepts, and still accepts today.
+One short file in `goals/`, with your exact words. Every night the check says what drags: nothing really tried since yesterday, something on hold without a reason or an end, a date promised before the whole was tried once. Two things come back to you every morning until you settle them in the file: your request was changed without your yes, and the date moved back twice. A goal is done only when it names a job the gate accepts, and still accepts today.
 
 </details>
 
 <details>
 <summary><strong>The instructions your AIs read</strong></summary>
 
-`AGENTS.md` and `CLAUDE.md` age badly. The night check says when one names a file that no longer exists, when it is longer than Codex reads, or when Claude never sees `AGENTS.md`. Add other folders with `watch = ["~/my-project"]` at the top of `table.toml`.
+`AGENTS.md` and `CLAUDE.md` age badly. The night check says when one names, between backquotes, a path to a file that no longer exists, when it is longer than Codex reads, or when Claude never sees `AGENTS.md`. Add other folders with `watch = ["~/my-project"]` at the top of `table.toml`.
 
 </details>
 
-## What we took from others, and made stricter
+## What we took from others, and what we added
 
 <table>
 <tr><th width="20%">From</th><th width="40%">What we took</th><th width="40%">What we added</th></tr>
 <tr>
 <td valign="top"><a href="https://github.com/ashlrai/spool"><strong>Spool</strong></a><br>their code</td>
 <td valign="top">The <strong>fence</strong> around code an AI wrote, and the program that sees that two failures have <strong>the same reason</strong>. Also the idea of never starting the same work twice.</td>
-<td valign="top">Inside the fence, only the test's own folder and the system's programs can be seen: no key, no other file. If the fence cannot start, the test does not count. Refused twice for the same reason, Snaglist says so: another author, or the request itself is at fault.</td>
+<td valign="top">The test no longer sees your home folder or your environment variables, where keys usually are. If the fence cannot start, or if the delivered file ends the test early, the test does not count. Refused twice for the same reason, Snaglist says so: another author, or the request itself is at fault.</td>
 </tr>
 <tr>
 <td valign="top"><a href="https://github.com/AgentlyLabs/OpenFactory"><strong>OpenFactory</strong></a><br>their ideas, written again</td>
@@ -224,7 +224,10 @@ Both are under the MIT licence. [What comes from whom, file by file](THIRD_PARTY
 
 ## With real AIs
 
-- **The round table itself: being tried live on 31 December 2026.** Until the result is written here, take it as tested with scripted replies only.
+- **The round table, on 31 December: two requests, one done, one refused.** Claude led; Grok, Gemini and Claude did the rest.
+  - *An offer letter:* the customer had counted four truckloads, and five were needed. Gemini wrote it, Grok sent it back with seven snags, and the gate opened in round 2 with the right sum.
+  - *A web page:* its facts contradicted each other on purpose. Two of the three opinions saw it before a line was written (the third, over the word limit, was set aside). Grok wrote the page, Claude reviewed it, and after three rounds the gate was still closed. It was right: the page left the only bad result out of its table.
+  - *The night check,* the same evening: Claude, Grok and Gemini each found all the planted errors.
 - **Nine jobs, on 30 December, before the drill and the round table existed: seven done, two refused.** Both refusals met the same fault in the program, corrected since.
 - **Fifteen drills, on 30 December: fourteen found all four errors.** The fifteenth handed in a form the program could not use. Nobody was caught blind that day: the text is short, and these three do well on it.
 - **One full exchange, unedited**, is in [`examples/recorded`](examples/recorded): ChatGPT writes an offer from a request with two traps, Grok recomputes it. Check it yourself: `python3 -m snaglist --root examples/recorded verify three-trenches`
@@ -239,9 +242,9 @@ All the sites are invented. [Every run, what broke, and what changed](examples/l
 - **A reservation has no words to look for.** The gate only makes sure that a reviewer from another family closed it, or withdrew it with a reason.
 - **It can refuse a right text.** "The 2019 rules are no longer valid" still says "2019 rules". The reviewer then has to withdraw the snag. A wrong refusal costs less than a wrong "done".
 - **Fingerprints are not signatures.** A program that can write to the whole folder can forge the whole folder.
-- **The fence protects against accidents, not against an attacker.** `--allow-run` lets your test run code an AI wrote: without network, without your files or keys, for 60 seconds. It needs Linux and [bubblewrap](https://github.com/containers/bubblewrap); Ubuntu 24.04 and later also has to allow it. Elsewhere the test does not run, unless you add `--without-fence`, and then it runs with your rights. Do not let the AI that wrote the code write the test.
+- **The fence protects against accidents, not against an attacker.** `--allow-run` lets your test run code an AI wrote: without network, without your home folder or your environment variables, on a copy, for 60 seconds. It still sees the programs of the system, so keep no key in `/usr`. It needs Linux and [bubblewrap](https://github.com/containers/bubblewrap); Ubuntu 24.04 and later also has to allow it. Elsewhere the test does not run, unless you add `--without-fence`, and then it runs with your rights. If the test is not in Python, Snaglist cannot tell that it was cut short. Do not let the AI that wrote the code write the test.
 - **It costs calls.** A job with three opinions that disagree makes thirteen, as in the demo: the lead twice, six opinions, two works, two reviews and a drill. Leave `consult` out for small jobs.
-- **What has been tested:** the 114 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
+- **What has been tested:** the 119 tests, the demo, and the live runs above. The commands for Claude and ChatGPT were used live. Grok was called through T3 Code and Cursor: its own command was only checked against the Grok CLI 1.0.122. If a command fails, `probe` tells you.
 
 To let models debate and vote, see [llm-council](https://github.com/karpathy/llm-council). To review code changes with several vendors, see [ai-jury](https://pypi.org/project/ai-jury/).
 
@@ -261,7 +264,7 @@ The name and the shape were discussed with Grok, ChatGPT and Hermes. All three f
 
 ## Changing it
 
-AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in twenty-one ways, on purpose, and shows which tests notice. All twenty-one are seen. The idea comes from Lauren Tan's software factory.
+AIs are welcome to. **[AGENTS.md](AGENTS.md)** is a short table of rules, and each rule names the tests that hold it. **`python3 tests/sabotage.py`** then breaks the program in twenty-two ways, on purpose, and shows which tests notice. All twenty-two are seen. The idea comes from Lauren Tan's software factory.
 
 ![The concrete DONE in the morning light: the E is cast, and the barrier is up](docs/done.jpg)
 

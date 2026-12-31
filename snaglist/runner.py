@@ -76,7 +76,7 @@ If there is any snag, the verdict is SNAGS. A snag you noticed and did not write
         text += "\nSnags raised so far, some before the work was written. Search the whole work for each one before you close it:\n"
         text += "".join(f"- {s['id']} ({s['state']}): {s['problem']}" +
                         (f" (it said: \"{s['quote']}\")" if s["quote"] else "") + "\n" for s in earlier)
-    text += f"\nAnswer with this form only, {review.MAX_WORDS} words at most. If there is no snag, write \"- none\" under Snags:\n\n{review.FORM}\n"
+    text += f"\nAnswer with this form only. Aim for 200 words; above {review.MAX_WORDS} it is sent back. If there is no snag, write \"- none\" under Snags:\n\n{review.FORM}\n"
     if errors:
         text += "\nYour last answer was sent back, because: " + "; ".join(errors) + "\n"
     return text

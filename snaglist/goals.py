@@ -9,9 +9,9 @@ from pathlib import Path
 
 from . import gate, job as jobs, table
 
-NEEDS = {"trials": ("on", "what", "result"), "changes": ("what", "why"), "holds": ("what",), "dates": ("said_on", "was", "now")}
-DAYS = {"trials": ("on",), "holds": ("until", "ended"), "dates": ("said_on", "was", "now")}
-PAST = {"trials": ("on",), "holds": ("ended",), "dates": ("said_on",)}
+NEEDS = {"trials": ("on", "what", "result"), "changes": ("what", "why"), "holds": ("what",), "dates": ("said_on", "was", "now"), "cuts": ("on", "what")}
+DAYS = {"trials": ("on",), "holds": ("until", "ended"), "dates": ("said_on", "was", "now"), "cuts": ("on",)}
+PAST = {"trials": ("on",), "holds": ("ended",), "dates": ("said_on",), "cuts": ("on",)}
 
 
 def malformed(g, today):
@@ -26,6 +26,8 @@ def malformed(g, today):
                 if r.get(f) and type(r[f]) is not date]
     if g.get("started") and type(g["started"]) is not date:
         bad.append("started must be a date such as 2027-01-31, without quotes")
+    if type(g.get("quiet_days", 1)) is not int:
+        bad.append("quiet_days must be a number, without quotes")
     if bad:
         return bad
     past = [g["started"]] + [r[f] for part, fields in PAST.items() for r in g.get(part, []) for f in fields if r.get(f)]
@@ -66,8 +68,8 @@ def judge(root, g, today):
     whole = [t["on"] for t in trials if t.get("whole")]
     if any(not whole or d["said_on"] < min(whole) for d in dates):
         owner.append("a date was promised before the whole was tried once")
-    later = [b for a, b in zip(dates, dates[1:]) if b["now"] > a["now"]]
-    if len(later) >= 2:
+    later = [d for d in dates if d["now"] > d["was"]]
+    if len(later) >= 2 and not any(c["on"] >= later[-1]["said_on"] for c in g.get("cuts", [])):
         person.append(f"the date moved back {len(later)} times: what do we leave out?")
     return owner, person
 

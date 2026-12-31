@@ -84,7 +84,7 @@ def run(root, live=False):
     for part in (traps, standing_dones, big_work, what_they_read) + ((eyes,) if live else ()):
         try:
             checks += part(root)
-        except (table.TableError, jobs.JobError, OSError, ValueError, KeyError) as e:  # a broken check is not a good night
+        except Exception as e:  # a broken check is not a good night
             checks.append((f"{part.__name__.replace('_', ' ')}: can be checked", False, str(e)))
     bad = [c for c in checks if not c[1]]
     lines = [f"{table.stamp()[:16].replace('T', ' ')} UTC: {'good' if not bad else f'NOT GOOD, {len(bad)} to look at'}", "",

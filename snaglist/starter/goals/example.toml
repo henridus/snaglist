@@ -26,6 +26,10 @@ said_on = 2027-01-05
 was = 2027-01-10
 now = 2027-01-10
 
+# [[cuts]]              # the date moved back twice? Say what is left out, and the alert stops
+# on = 2027-01-09
+# what = "the photo"
+
 # At the end:
 # done = true
 # job = "the-job"         # the gate must have accepted it, and must still accept it

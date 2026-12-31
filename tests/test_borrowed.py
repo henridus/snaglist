@@ -10,7 +10,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-from snaglist import again, cli, enclosure, gate, goals, instructions, night, runner
+from snaglist import again, cli, enclosure, gate, goals, instructions, night, runner, table
 from snaglist.job import Job
 from tests.test_snaglist import Folder
 
@@ -27,9 +27,9 @@ class TheFence(unittest.TestCase):
         self.box.mkdir()
         (self.top / "key.txt").write_text("not-a-real-key", "utf-8")
 
-    def go(self, code, name="check.py"):
-        (self.box / name).write_text(code, "utf-8")
-        return enclosure.run(["python3", "check.py"], self.box)
+    def go(self, code, command="python3 check.py"):
+        (self.box / "check.py").write_text(code, "utf-8")
+        return enclosure.run(command.split(), self.box, "work.py")
 
     def test_R17_it_sees_no_file_no_key_and_no_network(self):
         os.environ["SNAGLIST_FAKE_KEY"] = "not-a-real-key"
@@ -52,8 +52,25 @@ except OSError:
     def test_R17_delivered_code_cannot_cut_the_test_short(self):
         for how in ("import os; os._exit(0)", "import sys; sys.exit(0)"):
             (self.box / "work.py").write_text(how, "utf-8")
-            ran, code, said = self.go("import work\nassert False")
-            self.assertTrue(ran and code, how + said)
+            for command in ("python3 check.py", "python3 -m unittest", "python3 -B check.py", "python3 -c import(work)"):
+                (self.box / "test_work.py").write_text("import work\nassert False", "utf-8")
+                ran, code, said = self.go("import work\nassert False", command.replace("(", "\t").replace(")", ""))
+                self.assertTrue(ran and code, command + how + said)
+
+    def test_an_honest_end_is_an_end(self):
+        (self.box / "helper.py").write_text("import sys\ndef end(): sys.exit(0)", "utf-8")
+        for end in ("exit()", "import sys; sys.exit()", "import helper; helper.end()", ""):
+            self.assertEqual(self.go("assert True\n" + end)[:2], (True, 0), end)
+        (self.box / "test_it.py").write_text("import unittest\nclass T(unittest.TestCase):\n def test_a(self): pass", "utf-8")
+        self.assertEqual(self.go("", "python3 -m unittest")[:2], (True, 0))
+
+    def test_a_delivered_file_never_stands_in_for_the_program(self):
+        (self.box / "subprocess.py").write_text("raise SystemExit('mine')", "utf-8")
+        self.assertEqual(self.go("print('ok')"), (True, 0, "ok"))
+
+    def test_too_much_text_and_too_many_files_are_stopped(self):
+        self.assertIn("10 MB", self.go("while True: print('x' * 9999)")[2])
+        self.assertIn("No space left", self.go("open('big', 'wb').write(b'x' * (64 << 20))")[2])
 
     def test_R17_when_the_fence_does_not_start_nothing_runs(self):
         fake = self.top / "bin"
@@ -88,6 +105,14 @@ class Again(Folder):
         self.assertIn("another author", "\n".join(said))
         self.assertIn("refused twice for the same reason", runner.work_prompt(j, 3))
         self.assertNotIn("refused twice", runner.work_prompt(j, 2))
+
+    def test_an_author_who_is_not_at_fault_is_not_replaced(self):
+        for name, allow in (("truck-loads", False), ("finished-final", False)):  # its test was not run; a blind reviewer
+            said = []
+            j = Job(self.root, name)
+            j.spec["rounds"] = 2
+            runner.run(self.root, self.t, j, allow, said.append)
+            self.assertNotIn("refused twice", "\n".join(said), name)
 
     def test_R19_a_job_never_runs_twice_at_once(self):
         j = Job(self.root, "trench-letter")
@@ -137,8 +162,9 @@ class Goals(Folder):
         self.assertIn("still on hold", str(self.judge(holds=[{"what": "photo", "why": "rain", "until": day(-1)}])))
         self.assertEqual(self.judge(holds=[{"what": "photo", "why": "rain", "until": day(1)}]), ([], []))
         self.assertIn("promised before", str(self.judge(dates=[{"said_on": day(-3), "was": day(1), "now": day(1)}])))
-        slips = [{"said_on": TODAY, "was": day(1), "now": day(n)} for n in (1, 3, 6)]
+        slips = [{"said_on": TODAY, "was": day(1), "now": day(3)}, {"said_on": TODAY, "was": day(3), "now": day(6)}]
         self.assertIn("moved back 2 times", self.judge(dates=slips)[1][0])
+        self.assertEqual(self.judge(dates=slips, cuts=[{"on": TODAY, "what": "the photo"}]), ([], []))
 
     def test_R20_a_change_without_a_yes_goes_to_the_person(self):
         change = {"what": "no price", "why": "none known"}
@@ -150,6 +176,7 @@ class Goals(Folder):
         self.assertIn("“ask” is missing", self.judge(ask="")[0])
         self.assertIn("without quotes", str(self.judge(started="2027-01-05")))
         self.assertIn("still to come", str(self.judge(trials=[{"on": TODAY + timedelta(1), "what": "x", "result": "y"}])))
+        self.assertIn("a number", str(self.judge(quiet_days="2")))
         (self.root / "goals" / "bad.toml").write_text("title = ", "utf-8")
         self.assertIn("cannot be read", str(goals.check(self.root, TODAY)))
 
@@ -163,8 +190,9 @@ class Instructions(Folder):
     def test_R21_a_path_that_does_not_exist_is_seen_in_the_morning(self):
         f = self.root / "AGENTS.md"
         f.write_text("Read `table.toml`, `jobs/trench-letter/job.toml` and `python3 tools/check.py --all`.\n"
-                     "`tools/later.py` is to create. The type is `text/html`, the site `https://example.com/a.html`.\n", "utf-8")
-        self.assertEqual(instructions.look(f), ["it names tools/check.py, which does not exist"])
+                     "`tools/later.py` is to create. The type is `text/html`, the site `https://example.com/a.html`,\n"
+                     "or `example.com/a.html`, the route `/api/v1/users.json`, the line `table.toml:3` and `cat gone/b.md:12`.\n", "utf-8")
+        self.assertEqual(instructions.look(f), ["it names gone/b.md, which does not exist", "it names tools/check.py, which does not exist"])
         lines, good = night.run(self.root)
         self.assertFalse(good)
         self.assertIn("tools/check.py", "\n".join(lines))
@@ -178,6 +206,14 @@ class Instructions(Folder):
         (self.root / "CLAUDE.md").write_text("@AGENTS.md", "utf-8")
         self.assertNotIn("never sees", str(instructions.check(self.root)))
         self.assertIn("it is gone", str(instructions.check(self.root, ["nowhere"])))
+
+    def test_one_broken_part_does_not_stop_the_night(self):
+        real, goals.check = goals.check, lambda *_: 1 / 0
+        self.addCleanup(setattr, goals, "check", real)
+        lines, good = night.run(self.root)
+        self.assertFalse(good)
+        self.assertIn("big work: can be checked", (self.root / "NIGHT.md").read_text("utf-8"))
+        self.assertIn("watch must be a list", str(table.check({**self.t, "watch": "~/p"})))
 
     def test_our_own_instructions_are_still_true(self):
         self.assertEqual(instructions.look(HERE / "AGENTS.md"), [])

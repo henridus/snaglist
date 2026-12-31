@@ -8,6 +8,7 @@
 | The fence around a test, `fence.py` | `snaglist/spool/`, used by `snaglist/enclosure.py` | [Spool](https://github.com/ashlrai/spool) 0.1.59, MIT, Copyright (c) 2026 AshlrAI, Inc. **Their code**, with the option `--only` added; the change is in `fence.patch`. |
 | Grouping refusals that have the same reason, `ci_failure_grouping.py` | `snaglist/spool/`, used by `snaglist/again.py` | Spool, same version and licence. **Their code, unchanged.** |
 | Never starting the same work twice | `alone` in `snaglist/again.py` | The idea is Spool's. Written here with a lock of the system; no code was copied. |
+| What a reviewer is told about a snag and a test | `review_prompt` in `snaglist/runner.py` | The idea is OpenFactory's: an exact place, a case that fails, and "would this test pass without the work?" |
 | Barlow Semi Condensed typeface | embedded in the page, `snaglist/fonts/` | [The Barlow Project Authors](https://github.com/jpt/barlow), SIL Open Font License 1.1, full text in `snaglist/fonts/OFL.txt` |
 
 The pictures `docs/hero.jpg`, `docs/done.jpg`, `docs/same-page.jpg` and `docs/social.jpg` were modelled for this project and rendered with [Blender](https://www.blender.org), with no stock image.

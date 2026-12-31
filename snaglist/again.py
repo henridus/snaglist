@@ -12,10 +12,11 @@ from .spool import ci_failure_grouping as spool
 
 
 def reasons(checks):
-    """One line per thing refused. A snag is known by its number, because reviewers rephrase. The bare verdict gives no reason."""
+    """One line per thing refused. A snag is known by its number, because reviewers rephrase. Left out: the bare verdict,
+    which gives no reason, and a test that was not run, which is not the author's fault."""
     out = []
     for c in checks:
-        if not c["ok"] and c["what"] != "The reviewer accepted it":
+        if not c["ok"] and c["what"] != "The reviewer accepted it" and "was not run" not in c["detail"]:
             snags = re.findall(r"\b(S\d+) (?:is open|was closed)", c["detail"]) if c["what"] == "No snag is left" else []
             out += [(c["what"], s) for s in snags] or [(c["what"], c["detail"])]
     return out
@@ -23,6 +24,8 @@ def reasons(checks):
 
 def same(job, n):
     """What the gate refused in round n and had already refused, for the same reason, in the round before."""
+    if job.record(n - 1).get("drill", {}).get("missed"):
+        return []  # the same text went to another reviewer: the author has not tried again
     failures, said = [], {}
     for k in (n - 1, n):
         p = job.round(k) / "gate.json"

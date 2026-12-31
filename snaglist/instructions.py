@@ -8,24 +8,29 @@ import re
 from pathlib import Path
 
 LONGEST = 32768  # Codex stops reading instructions there, without saying so (project_doc_max_bytes)
-PATH = re.compile(r"(?:(?:python3?|bash|sh)\s+)?((?:~/|/|\./)?[\w.@-]+(?:/[\w.@-]+)+)")
+PATH = re.compile(r"(?:~/|/|\./)?[\w.-]+(?:/[\w.@-]+)*/[\w.@-]*\.\w{1,5}")
 
 
-def named(text):
-    """Paths between backquotes that end in a file name. A line that says "to create" is left alone."""
+def named(text, near):
+    """Paths between backquotes, with a folder and a file name. Left alone: a line that says "to create", a web address,
+    a route such as /api/users.json."""
     out = set()
     for line in text.splitlines():
-        if "to create" not in line.lower():
-            for code in re.findall(r"`([^`]+)`", line):
-                m = PATH.match(code.strip())
-                if m and re.search(r"\.\w{1,5}$", m.group(1)) and code[m.end():m.end() + 1] in ("", " "):
-                    out.add(m.group(1))
+        if "to create" in line.lower():
+            continue
+        for word in re.findall(r"`([^`]+)`", line):
+            for w in word.split():
+                w = re.sub(r":\d+(-\d+)?$", "", w)
+                top = w.split("/")[1 if w.startswith("/") else 0]
+                if PATH.fullmatch(w) and not (w.startswith("/") and not Path("/", top).exists()) \
+                        and not (re.fullmatch(r"[\w-][\w.-]*\.[a-z]{2,}", top) and not (near / top).exists()):
+                    out.add(w)
     return sorted(out)
 
 
 def look(file):
     text, wrong = file.read_text("utf-8"), []
-    for name in named(text):
+    for name in named(text, file.parent):
         try:
             os.stat(file.parent / os.path.expanduser(name))
         except PermissionError:
