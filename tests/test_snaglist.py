@@ -221,10 +221,10 @@ class Gate(Folder):
         j, _ = self.play()
         self.assertEqual(gate.verify(j), [])
         for f in (j.work_path(3), j.round(1) / "review.md", j.dir / "job.toml", j.dir / "materials/site.md"):
-            before = f.read_text("utf-8")
-            f.write_text(before + " ", "utf-8")
+            before = f.read_bytes()  # bytes: on Windows, write_text would put back other line ends
+            f.write_bytes(before + b" ")
             self.assertTrue(gate.verify(j), f)
-            f.write_text(before, "utf-8")
+            f.write_bytes(before)
         self.assertEqual(gate.verify(j), [])
 
     def test_a_forged_done_does_not_hold(self):
